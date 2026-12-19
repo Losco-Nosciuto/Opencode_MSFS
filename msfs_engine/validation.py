@@ -945,6 +945,14 @@ def _validate_change_preconditions(
                 errors.append(_issue("E_OP_NOT_ALLOWED", f"{op_path}.approvalRef", "ordinary insert cannot carry approvalRef"))
         elif op_type == "entry.update":
             eid = op["entryId"]
+            if "authorityRef" in op and changeset and op["authorityRef"] not in authority_refs:
+                errors.append(
+                    _issue(
+                        "E_REFERENCE",
+                        f"{op_path}.authorityRef",
+                        "authorityRef not declared in change-set authorityRef",
+                    )
+                )
             entry = entries_by_id.get(eid)
             if entry is None:
                 errors.append(_issue("E_REFERENCE_UNRESOLVED", f"{op_path}.entryId", "entry does not exist", value=eid))

@@ -251,6 +251,8 @@ La richiesta A registra una sola volta il testo esatto del maintainer; il change
 }
 ```
 
+**Chiarimento M6.01 (parità legacy Contract-A per correzioni esistenti).** Anche `entry.update` può portare l'`authorityRef` della specifica operazione: il motore verifica il registro locale, materializza in `changes.claim` il claim esatto registrato (placeholder documentato `{"fromAuthority": "<authorityRef>"}` o stringa esatta) e richiede lo status `user-typed (authoritative)`; preserva l'identità della entry, i campi non nominati, le relazioni e le righe storiche del trail, mentre `updated` e le righe di trail restano contenuto semantico del draft. L'autorità è valutata per operazione (mai concessa dall'`authorityRef` di batch) e un contratto ordinario non può alterare claim/status di una entry autorevole. `entry.merge`/supersedes autorevoli restano fuori da questo chiarimento e richiedono una decisione contrattuale del Product Owner.
+
 `approvalRef` è un riferimento al consenso umano esplicito raccolto dall'Updater, non una prova crittografica d'identità; CP04.00 esclude l'infrastruttura crittografica e richiede un record locale di approvazione legato all'operazione, fail-closed in assenza e non soddisfatto da `--auto` (dettagli e limiti residui in `PERMISSION_DESIGN.md` §4). La verifica effettiva dell'enforcement appartiene alla fase permessi/plugin OpenCode V2 della roadmap. Un errore di validazione o un'eccezione restituisce un oggetto conciso, con dettagli recuperabili a richiesta:
 
 ```json

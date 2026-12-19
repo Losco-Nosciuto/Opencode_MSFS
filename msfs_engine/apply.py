@@ -411,7 +411,9 @@ class CacheApplyEngine:
                     exit_code=1,
                 )
 
-            effective_payload, authority_used = self._resolve_authority_payload(payload, contract)
+            effective_payload, authority_used = self._resolve_authority_payload(
+                payload, contract, base_data=base_data
+            )
 
             proposal = patch.build_proposed_cache(base_raw, effective_payload, guide=self.guide)
             proposed_raw = proposal["bytes"]
@@ -655,15 +657,19 @@ class CacheApplyEngine:
         self,
         payload: Mapping[str, Any],
         contract: str,
+        *,
+        base_data: Mapping[str, Any] | None = None,
     ) -> tuple[dict[str, Any], bool]:
         """Verify registered contract-A authority records and materialize exact claims.
 
         Draft semantic references are never trusted on their own: an
         ``authorityRef`` is valid only if it matches a locally registered
-        update-request and the operation preserves the exact registered claim
-        with the authoritative status. Placeholder ``{"fromAuthority": ref}``
-        claims are replaced before patching; final cache claims are always the
-        exact registered string.
+        update-request and the specific operation preserves the exact
+        registered claim with the authoritative status. This applies per
+        operation (``entry.insert`` and ``entry.update``); a batch-level
+        authorityRef never authorizes an operation that lacks its own
+        verified reference. Placeholder ``{"fromAuthority": ref}`` claims are
+        replaced before patching; final cache claims are always exact strings.
         """
         effective = copy.deepcopy(dict(payload))
         if contract != "change-set":
@@ -673,10 +679,18 @@ class CacheApplyEngine:
         if not isinstance(top_refs, list):
             top_refs = []
         authority_used = False
+        base_entries: dict[str, dict[str, Any]] = {}
+        if isinstance(base_data, Mapping):
+            for category in base_data.get("categories", []):
+                if not isinstance(category, Mapping):
+                    continue
+                for entry in category.get("entries", []):
+                    if isinstance(entry, dict) and isinstance(entry.get("id"), str):
+                        base_entries[entry["id"]] = entry
 
-        # Any operation that introduces the authoritative status without a
-        # verified authority reference is rejected; status strings or
-        # references alone carry no epistemic value.
+        # Any operation that introduces/alters an authoritative claim or status
+        # without its own verified operation authorityRef is rejected; status
+        # strings or batch references alone carry no epistemic value.
         for index, op in enumerate(operations):
             if not isinstance(op, Mapping):
                 continue
@@ -700,13 +714,33 @@ class CacheApplyEngine:
                         exit_code=1,
                     )
             elif op_type == "entry.update" and isinstance(op.get("changes"), Mapping):
-                if self._status_values_include_authoritative(op["changes"].get("statusValues")):
+                changes = op["changes"]
+                if self._status_values_include_authoritative(changes.get("statusValues")) and not has_ref:
                     raise EngineError(
                         "E_AUTHORITY_REQUIRED",
                         "user-typed (authoritative) cannot be written by an ordinary update without contract-A verification",
                         details={"path": f"{op_path}.changes.statusValues"},
                         exit_code=1,
                     )
+                if not has_ref:
+                    existing = base_entries.get(op.get("entryId"))
+                    if isinstance(existing, Mapping) and self._status_values_include_authoritative(
+                        existing.get("statusValues")
+                    ):
+                        touched_fields = [
+                            field for field in ("claim", "status", "statusValues") if field in changes
+                        ]
+                        if touched_fields:
+                            raise EngineError(
+                                "E_AUTHORITY_REQUIRED",
+                                "an existing authoritative claim/status can only be changed with a verified authorityRef on this entry.update operation",
+                                details={
+                                    "path": f"{op_path}.changes",
+                                    "fields": touched_fields,
+                                    "entryId": op.get("entryId"),
+                                },
+                                exit_code=1,
+                            )
             elif op_type == "openQuestion.resolve":
                 resolution = op.get("resolution")
                 if isinstance(resolution, Mapping) and self._status_values_include_authoritative(
@@ -718,10 +752,24 @@ class CacheApplyEngine:
                         details={"path": f"{op_path}.resolution.statusValues"},
                         exit_code=1,
                     )
+                question_existing = base_entries.get(op.get("questionId"))
+                if (
+                    isinstance(question_existing, Mapping)
+                    and self._status_values_include_authoritative(question_existing.get("statusValues"))
+                    and isinstance(resolution, Mapping)
+                    and any(field in resolution for field in ("status", "statusValues"))
+                ):
+                    raise EngineError(
+                        "E_AUTHORITY_REQUIRED",
+                        "an existing authoritative question status can only be changed with a verified authorityRef on an entry.update operation",
+                        details={"path": f"{op_path}.resolution", "entryId": op.get("questionId")},
+                        exit_code=1,
+                    )
                 owner_update = op.get("owningEntryUpdate")
                 if isinstance(owner_update, Mapping) and isinstance(owner_update.get("changes"), Mapping):
+                    owner_changes = owner_update["changes"]
                     if self._status_values_include_authoritative(
-                        owner_update["changes"].get("statusValues")
+                        owner_changes.get("statusValues")
                     ):
                         raise EngineError(
                             "E_AUTHORITY_REQUIRED",
@@ -729,6 +777,26 @@ class CacheApplyEngine:
                             details={"path": f"{op_path}.owningEntryUpdate.changes.statusValues"},
                             exit_code=1,
                         )
+                    owner_existing = base_entries.get(owner_update.get("entryId"))
+                    if isinstance(owner_existing, Mapping) and self._status_values_include_authoritative(
+                        owner_existing.get("statusValues")
+                    ):
+                        touched_fields = [
+                            field
+                            for field in ("claim", "status", "statusValues")
+                            if field in owner_changes
+                        ]
+                        if touched_fields:
+                            raise EngineError(
+                                "E_AUTHORITY_REQUIRED",
+                                "an existing authoritative claim/status can only be changed with a verified authorityRef on an entry.update operation",
+                                details={
+                                    "path": f"{op_path}.owningEntryUpdate.changes",
+                                    "fields": touched_fields,
+                                    "entryId": owner_update.get("entryId"),
+                                },
+                                exit_code=1,
+                            )
 
         if not top_refs:
             return effective, False
@@ -770,23 +838,51 @@ class CacheApplyEngine:
                     details={"authorityRef": op_ref},
                     exit_code=1,
                 )
-            if op.get("type") != "entry.insert" or not isinstance(op.get("entry"), Mapping):
+            op_type = op.get("type")
+            if op_type == "entry.insert":
+                if not isinstance(op.get("entry"), Mapping):
+                    raise EngineError(
+                        "E_AUTHORITY_NOT_APPLICABLE",
+                        "contract-A entry.insert is missing its entry object",
+                        details={"path": op_path, "authorityRef": op_ref},
+                        exit_code=1,
+                    )
+                target = op["entry"]
+                target_path = f"{op_path}.entry"
+            elif op_type == "entry.update":
+                changes = op.get("changes")
+                if not isinstance(changes, Mapping):
+                    raise EngineError(
+                        "E_AUTHORITY_NOT_APPLICABLE",
+                        "contract-A entry.update is missing its changes object",
+                        details={"path": op_path, "authorityRef": op_ref},
+                        exit_code=1,
+                    )
+                if "claim" not in changes:
+                    raise EngineError(
+                        "E_AUTHORITY_CLAIM_MISMATCH",
+                        "authoritative entry.update must materialize the registered exactClaim in changes.claim",
+                        details={"path": f"{op_path}.changes.claim", "authorityRef": op_ref},
+                        exit_code=1,
+                    )
+                target = changes
+                target_path = f"{op_path}.changes"
+            else:
                 raise EngineError(
                     "E_AUTHORITY_NOT_APPLICABLE",
-                    "registered contract-A authority is supported only on entry.insert",
+                    "registered contract-A authority is supported only on entry.insert and entry.update",
                     details={"path": op_path, "authorityRef": op_ref},
                     exit_code=1,
                 )
-            entry = op["entry"]
             exact_claim = record.get("exactClaim")
-            claim = entry.get("claim")
+            claim = target.get("claim")
             if isinstance(claim, dict):
                 from_ref = claim.get("fromAuthority")
                 if not isinstance(from_ref, str) or from_ref != op_ref:
                     raise EngineError(
                         "E_AUTHORITY_REF",
                         "claim.fromAuthority must match the operation authorityRef",
-                        details={"path": f"{op_path}.entry.claim.fromAuthority"},
+                        details={"path": f"{target_path}.claim.fromAuthority"},
                         exit_code=1,
                     )
             elif isinstance(claim, str):
@@ -794,27 +890,27 @@ class CacheApplyEngine:
                     raise EngineError(
                         "E_AUTHORITY_CLAIM_MISMATCH",
                         "authoritative claim must match the registered exactClaim verbatim",
-                        details={"path": f"{op_path}.entry.claim", "authorityRef": op_ref},
+                        details={"path": f"{target_path}.claim", "authorityRef": op_ref},
                         exit_code=1,
                     )
             else:
                 raise EngineError(
                     "E_AUTHORITY_CLAIM_MISMATCH",
                     "authoritative entry must reference or preserve the registered exactClaim",
-                    details={"path": f"{op_path}.entry.claim", "authorityRef": op_ref},
+                    details={"path": f"{target_path}.claim", "authorityRef": op_ref},
                     exit_code=1,
                 )
-            status_values = entry.get("statusValues")
+            status_values = target.get("statusValues")
             if not isinstance(status_values, list) or status_values != ["user-typed (authoritative)"]:
                 raise EngineError(
                     "E_AUTHORITY_STATUS",
                     "contract-A entry must carry exactly the authoritative status",
-                    details={"path": f"{op_path}.entry.statusValues", "authorityRef": op_ref},
+                    details={"path": f"{target_path}.statusValues", "authorityRef": op_ref},
                     exit_code=1,
                 )
             # Materialize the registered text verbatim; the Writer's placeholder
             # or copied string is never trusted over the registered request.
-            entry["claim"] = exact_claim
+            target["claim"] = exact_claim
             authority_used = True
         return effective, authority_used
 

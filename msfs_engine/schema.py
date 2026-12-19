@@ -689,6 +689,7 @@ def _validate_related_changes(
     *,
     allow_id_field: bool = False,
     allow_legacy_medium: bool = False,
+    allow_authority_claim_ref: str | None = None,
 ) -> None:
     if not isinstance(changes, dict):
         errors.append(_issue("E_SCHEMA_TYPE", path, f"expected object, got {_type_name(changes)}"))
@@ -760,7 +761,26 @@ def _validate_related_changes(
                 _issue("E_SCHEMA_TYPE", f"{path}._notes", f"expected string or null, got {_type_name(changes['_notes'])}")
             )
     if "claim" in changes:
-        _validate_nonempty_string(changes["claim"], f"{path}.claim", errors)
+        claim = changes["claim"]
+        if isinstance(claim, dict) and allow_authority_claim_ref is not None:
+            _check_keys(claim, f"{path}.claim", errors, required=("fromAuthority",))
+            if "fromAuthority" in claim:
+                _validate_nonempty_string(claim["fromAuthority"], f"{path}.claim.fromAuthority", errors)
+                if (
+                    isinstance(claim["fromAuthority"], str)
+                    and claim["fromAuthority"] != allow_authority_claim_ref
+                ):
+                    errors.append(
+                        _issue(
+                            "E_AUTHORITY_REF",
+                            f"{path}.claim.fromAuthority",
+                            "fromAuthority must equal the operation authorityRef",
+                            expected=allow_authority_claim_ref,
+                            actual=claim["fromAuthority"],
+                        )
+                    )
+        else:
+            _validate_nonempty_string(claim, f"{path}.claim", errors)
 
 
 def _validate_nonempty_string(value: Any, path: str, errors: list[dict[str, Any]], *, nullable: bool = False) -> None:
@@ -1178,11 +1198,21 @@ def _validate_operation(
         if "approvalRef" in op:
             _validate_nonempty_string(op["approvalRef"], f"{path}.approvalRef", errors)
     elif op_type == "entry.update":
-        _check_keys(op, path, errors, required=("type", "entryId", "changes"))
+        _check_keys(op, path, errors, required=("type", "entryId", "changes"), optional=("authorityRef",))
         if "entryId" in op and validate_uuid(op["entryId"], f"{path}.entryId", errors):
             touched.add((op["entryId"], "entry"))
+        if "authorityRef" in op:
+            _validate_nonempty_string(op["authorityRef"], f"{path}.authorityRef", errors)
         if "changes" in op:
-            _validate_related_changes(op["changes"], f"{path}.changes", errors, guide)
+            _validate_related_changes(
+                op["changes"],
+                f"{path}.changes",
+                errors,
+                guide,
+                allow_authority_claim_ref=(
+                    op.get("authorityRef") if isinstance(op.get("authorityRef"), str) else None
+                ),
+            )
             if isinstance(op["changes"], dict):
                 if "updated" not in op["changes"] or op["changes"].get("updated") is None:
                     errors.append(
