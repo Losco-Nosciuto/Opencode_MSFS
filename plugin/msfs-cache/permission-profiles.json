@@ -88,6 +88,7 @@
     },
     "orchestrator": {
       "aliases": [
+        "OpenCode MSFS",
         "msfs-orchestrator"
       ],
       "canonicalRole": "orchestrator",

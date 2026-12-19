@@ -28,7 +28,7 @@ TOOL_ARGUMENT_VERSION = 1
 READ_ROLES = ("orchestrator", "updater", "planner", "research", "scout", "writer")
 
 ROLES: dict[str, dict[str, Any]] = {
-    "orchestrator": {"aliases": ["msfs-orchestrator"]},
+    "orchestrator": {"aliases": ["OpenCode MSFS", "msfs-orchestrator"]},
     "updater": {"aliases": ["msfs-cache-updater"]},
     "writer": {"aliases": ["msfs-cache-writer", "MSFS-Cache-Writer-Subagent"]},
     "planner": {"aliases": ["plan-msfs"]},

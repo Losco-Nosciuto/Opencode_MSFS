@@ -26,6 +26,7 @@ AGENT_FILES = {
     "triage": "triage-dump.md",
 }
 TRIAGE_SHA256 = "eaac2d064b4ba643e6cf98ba84bfdfe1f5b02b99da9ec6c4bd44b332fded92b5"
+ORCHESTRATOR_FILE = "OpenCode MSFS.md"
 ALLOWED_BUILTIN_ACTIONS = {
     "execute",
     "edit",
@@ -140,7 +141,10 @@ class M6AgentTests(unittest.TestCase):
             cls.parsed[role] = parse_frontmatter(AGENTS_DIR / filename)
 
     def test_agent_set_modes_triage_unchanged_and_no_model_hardcoding(self) -> None:
-        self.assertEqual({p.name for p in AGENTS_DIR.glob("*.md")}, set(AGENT_FILES.values()))
+        self.assertEqual(
+            {p.name for p in AGENTS_DIR.glob("*.md")},
+            set(AGENT_FILES.values()) | {ORCHESTRATOR_FILE},
+        )
         triage_bytes = (AGENTS_DIR / AGENT_FILES["triage"]).read_bytes()
         self.assertEqual(hashlib.sha256(triage_bytes).hexdigest(), TRIAGE_SHA256)
         for role, (fields, body) in self.parsed.items():

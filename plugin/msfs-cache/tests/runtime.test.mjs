@@ -216,6 +216,8 @@ test("manifest and permission profiles expose the complete single-source catalog
   }
   assert.equal(PERMISSION_PROFILES.profilesVersion, 1)
   assert.deepEqual(Object.keys(PERMISSION_PROFILES.roles).sort(), Object.keys(MANIFEST.roles).sort())
+  assert.ok(MANIFEST.roles.orchestrator.aliases.includes("OpenCode MSFS"))
+  assert.ok(PERMISSION_PROFILES.roles.orchestrator.aliases.includes("OpenCode MSFS"))
   const researchRules = Object.fromEntries(
     PERMISSION_PROFILES.roles.research.permissionRules.map((rule) => [rule.action, rule.effect]),
   )
