@@ -434,6 +434,15 @@ def validate_cache_document(
                     entries_by_id[eid] = (c_number if isinstance(c_number, int) else -1, str(c_title or ""), entry, epath)
             title = entry.get("title")
             if isinstance(title, str):
+                if title in entry_titles:
+                    errors.append(
+                        _issue(
+                            "E_SCHEMA_VALUE",
+                            f"{epath}.title",
+                            "duplicate entry title",
+                            value=title,
+                        )
+                    )
                 entry_titles.add(title)
                 canonical = canonical_entry_id(title)
                 if isinstance(eid, str) and canonical != eid:
@@ -600,8 +609,17 @@ def validate_cache_document(
                     if home is not None and isinstance(stored_title, str):
                         home_title = home[2].get("title")
                         if stored_title != home_title:
-                            fp = (c_number, xid, stored_title, home_title)
-                            if fp in legacy_xref_fp:
+                            # category_number is a mutable position; the frozen
+                            # exception identity is the historic cross-reference
+                            # defect (entry id + stored/home title), not its slot.
+                            matching_legacy = [
+                                item
+                                for item in legacy_xref_fp
+                                if item[1] == xid
+                                and item[2] == stored_title
+                                and item[3] == home_title
+                            ]
+                            if matching_legacy:
                                 legacy["preserved"].append(
                                     {
                                         "kind": "legacy_cross_reference_title",
@@ -621,10 +639,7 @@ def validate_cache_document(
                                         actual=stored_title,
                                     )
                                 )
-                        elif any(
-                            item[0] == c_number and item[1] == xid
-                            for item in legacy_xref_fp
-                        ):
+                        elif any(item[1] == xid for item in legacy_xref_fp):
                             legacy["retired"].append(
                                 {
                                     "kind": "legacy_cross_reference_title",
@@ -820,8 +835,25 @@ def _validate_change_preconditions(
     conf_fp = _confidence_fingerprints(registry_obj)
     changeset = contract == "change-set"
     operations = payload["operations"]
+    if not changeset:
+        category_op_indexes = [
+            index
+            for index, op in enumerate(operations)
+            if op.get("type")
+            in ("category.add", "category.rename", "category.reorder", "category.remove")
+        ]
+        if len(category_op_indexes) > 1:
+            errors.append(
+                _issue(
+                    "E_OPERATION_CONFLICT",
+                    f"$.operations[{category_op_indexes[1]}]",
+                    "multiple category structural operations in one request are ambiguous after renumbering; split into separate approved requests",
+                    indexes=category_op_indexes,
+                )
+            )
     authority_refs = set(payload.get("authorityRef", [])) if changeset else set()
     new_entry_ids: dict[str, str] = {}
+    retitle_targets: dict[str, str] = {}
 
     def check_entry_refs(entry: Mapping[str, Any], entry_id: str | None, path: str) -> None:
         supersedes = entry.get("supersedes")
@@ -1040,6 +1072,17 @@ def _validate_change_preconditions(
             new_title = op["title"]
             if new_title in existing_titles and new_title != entries_by_id.get(eid, {}).get("title"):
                 errors.append(_issue("E_SCHEMA_VALUE", f"{op_path}.title", "title already exists"))
+            elif new_title in retitle_targets.values():
+                errors.append(
+                    _issue(
+                        "E_SCHEMA_VALUE",
+                        f"{op_path}.title",
+                        "another retitle operation in this request targets the same final title",
+                        value=new_title,
+                    )
+                )
+            elif isinstance(eid, str):
+                retitle_targets[eid] = new_title
         elif op_type == "category.add":
             title = op["title"]
             if title in categories_by_title:

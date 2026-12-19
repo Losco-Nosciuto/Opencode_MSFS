@@ -472,7 +472,18 @@ def _guide_signature(guide: Mapping[str, Any]) -> str:
 
 
 def _assert_json_value(value: Any, path: str = "$") -> None:
-    if value is None or isinstance(value, (str, bool, int)):
+    if value is None or isinstance(value, (bool, int)):
+        return
+    if isinstance(value, str):
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise EngineError(
+                "E_CANONICALIZATION",
+                f"string at {path} contains an invalid Unicode scalar value",
+                details={"path": path, "offset": exc.start},
+                exit_code=1,
+            ) from exc
         return
     if isinstance(value, float):
         if not math.isfinite(value):
@@ -496,6 +507,15 @@ def _assert_json_value(value: Any, path: str = "$") -> None:
                     details={"path": path, "keyType": type(key).__name__},
                     exit_code=1,
                 )
+            try:
+                key.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise EngineError(
+                    "E_CANONICALIZATION",
+                    f"object key at {path} contains an invalid Unicode scalar value",
+                    details={"path": path, "offset": exc.start},
+                    exit_code=1,
+                ) from exc
             _assert_json_value(child, f"{path}.{key}")
         return
     raise EngineError(
@@ -835,6 +855,7 @@ def validate_entry_fields(
     require_id: bool = True,
     allow_legacy_medium: bool = False,
     allowed_empty_related_entries: frozenset[tuple[int, str]] = frozenset(),
+    allow_authority_claim_ref: str | None = None,
 ) -> None:
     """Validate one cache entry against the guide-derived field spec."""
     if not isinstance(entry, dict):
@@ -852,7 +873,26 @@ def validate_entry_fields(
     if "kind" in entry:
         _validate_enum_value(entry["kind"], f"{path}.kind", errors, guide_kinds(guide))
     if "claim" in entry:
-        _validate_nonempty_string(entry["claim"], f"{path}.claim", errors)
+        claim = entry["claim"]
+        if isinstance(claim, dict) and allow_authority_claim_ref is not None:
+            _check_keys(claim, f"{path}.claim", errors, required=("fromAuthority",))
+            if "fromAuthority" in claim:
+                _validate_nonempty_string(claim["fromAuthority"], f"{path}.claim.fromAuthority", errors)
+                if (
+                    isinstance(claim["fromAuthority"], str)
+                    and claim["fromAuthority"] != allow_authority_claim_ref
+                ):
+                    errors.append(
+                        _issue(
+                            "E_AUTHORITY_REF",
+                            f"{path}.claim.fromAuthority",
+                            "fromAuthority must equal the operation authorityRef",
+                            expected=allow_authority_claim_ref,
+                            actual=claim["fromAuthority"],
+                        )
+                    )
+        else:
+            _validate_nonempty_string(claim, f"{path}.claim", errors)
     if "status" in entry or "statusValues" in entry:
         if "status" not in entry or "statusValues" not in entry:
             if "status" not in entry:
@@ -1121,7 +1161,16 @@ def _validate_operation(
         if "insertAfterId" in op and op["insertAfterId"] is not None:
             validate_uuid(op["insertAfterId"], f"{path}.insertAfterId", errors)
         if "entry" in op:
-            validate_entry_fields(op["entry"], f"{path}.entry", errors, guide, require_id=False)
+            validate_entry_fields(
+                op["entry"],
+                f"{path}.entry",
+                errors,
+                guide,
+                require_id=False,
+                allow_authority_claim_ref=(
+                    op.get("authorityRef") if isinstance(op.get("authorityRef"), str) else None
+                ),
+            )
             if isinstance(op["entry"], dict) and isinstance(op["entry"].get("title"), str):
                 touched.add(("new-title", op["entry"]["title"]))
         if "authorityRef" in op:
@@ -1203,6 +1252,10 @@ def _validate_operation(
                     required=("status", "statusValues", "sources", "resolved", "confidence"),
                     optional=("_notes",),
                 )
+                if isinstance(op.get("questionId"), str):
+                    for resolution_field in ("status", "statusValues", "sources", "resolved", "confidence", "_notes"):
+                        if resolution_field in resolution:
+                            touched.add((op["questionId"], resolution_field))
                 if "status" in resolution or "statusValues" in resolution:
                     _validate_status_pair(
                         resolution.get("status"),
@@ -1240,8 +1293,8 @@ def _validate_operation(
                 errors.append(_issue("E_SCHEMA_TYPE", f"{path}.owningEntryUpdate", f"expected object, got {_type_name(update)}"))
             else:
                 _check_keys(update, f"{path}.owningEntryUpdate", errors, required=("entryId", "changes"))
-                if "entryId" in update and validate_uuid(update["entryId"], f"{path}.owningEntryUpdate.entryId", errors):
-                    touched.add((update["entryId"], "related"))
+                if "entryId" in update:
+                    validate_uuid(update["entryId"], f"{path}.owningEntryUpdate.entryId", errors)
                 if "changes" in update:
                     _validate_related_changes(update["changes"], f"{path}.owningEntryUpdate.changes", errors, guide)
                     if isinstance(update.get("entryId"), str) and isinstance(update["changes"], dict):

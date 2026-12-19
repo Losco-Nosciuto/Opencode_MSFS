@@ -78,6 +78,7 @@ DEFAULT_RUNTIME: dict[str, Any] = {
     "lookup_default_limit": 20,
     "lookup_max_limit": 100,
     "lookup_snippet_chars": 240,
+    "approval_ttl_seconds": 300,
 }
 
 
@@ -158,6 +159,7 @@ class RuntimeConfig:
     lookup_default_limit: int
     lookup_max_limit: int
     lookup_snippet_chars: int
+    approval_ttl_seconds: int
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -170,6 +172,7 @@ class RuntimeConfig:
             "lookup_default_limit": self.lookup_default_limit,
             "lookup_max_limit": self.lookup_max_limit,
             "lookup_snippet_chars": self.lookup_snippet_chars,
+            "approval_ttl_seconds": self.approval_ttl_seconds,
         }
 
 
@@ -433,6 +436,7 @@ def _validate_runtime(section: dict[str, Any]) -> RuntimeConfig:
     default_limit = section["lookup_default_limit"]
     max_limit = section["lookup_max_limit"]
     snippet_chars = section["lookup_snippet_chars"]
+    approval_ttl = section["approval_ttl_seconds"]
     for key, value in (
         ("lookup_default_limit", default_limit),
         ("lookup_max_limit", max_limit),
@@ -444,6 +448,10 @@ def _validate_runtime(section: dict[str, Any]) -> RuntimeConfig:
             raise _invalid_value(f"runtime.{key}", "must be >= 1")
     if default_limit > max_limit:
         raise _invalid_value("runtime.lookup_default_limit", "must not exceed lookup_max_limit")
+    if isinstance(approval_ttl, bool) or not isinstance(approval_ttl, int):
+        raise _invalid_type("runtime.approval_ttl_seconds", "non-negative integer")
+    if approval_ttl < 0:
+        raise _invalid_value("runtime.approval_ttl_seconds", "must be non-negative")
     return RuntimeConfig(
         lock_timeout_seconds=float(timeout),
         staging_retention_days=int(section["staging_retention_days"]),
@@ -454,6 +462,7 @@ def _validate_runtime(section: dict[str, Any]) -> RuntimeConfig:
         lookup_default_limit=int(default_limit),
         lookup_max_limit=int(max_limit),
         lookup_snippet_chars=int(snippet_chars),
+        approval_ttl_seconds=int(approval_ttl),
     )
 
 

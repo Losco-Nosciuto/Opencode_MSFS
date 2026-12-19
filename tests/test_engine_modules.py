@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -29,6 +30,9 @@ class EngineModuleTests(unittest.TestCase):
             "patch",
             "journal",
             "staging",
+            "approval",
+            "authority",
+            "apply",
             "batch",
             "diagnostics",
             "cli",
@@ -42,34 +46,46 @@ class EngineModuleTests(unittest.TestCase):
         self.assertEqual(status["config"]["milestone"], "M1")
         self.assertEqual(status["baseline"]["milestone"], "M1")
         self.assertEqual(status["schema"]["milestone"], "M2")
+        self.assertEqual(status["validation"]["milestone"], "M2")
         self.assertEqual(status["views"]["milestone"], "M3")
         self.assertEqual(status["version_gate"]["milestone"], "M3")
         self.assertEqual(status["registry"]["milestone"], "M3")
-        self.assertEqual(status["patch"]["milestone"], "M4")
+        for name in ("patch", "journal", "staging", "approval", "apply", "batch"):
+            self.assertEqual(status[name]["milestone"], "M4")
+        self.assertEqual(status["authority"]["milestone"], "M4.01")
         self.assertIsInstance(msfs_engine.__version__, str)
 
-    def test_m2_m4_skeleton_services_fail_closed_without_side_effects(self) -> None:
+    def test_m4_read_only_diagnostics_do_not_create_state(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            absent_journal = Path(tmp) / "not-created"
-            journal_handle = journal.TransactionJournal(absent_journal)
-            calls = [
-                (patch.preview_patch, (), {"milestone": "M4"}),
-                (patch.apply_patch, (), {"milestone": "M4"}),
-                (journal_handle.begin, (), {"milestone": "M4"}),
-                (journal_handle.recover, (), {"milestone": "M4"}),
-                (staging.prepare_staging, (), {"milestone": "M4"}),
-                (staging.cleanup_staging, (), {"milestone": "M4"}),
-                (batch.plan_batch, (), {"milestone": "M4"}),
-                (batch.reconcile_batch, (), {"milestone": "M4"}),
-            ]
-            for func, args, expected in calls:
-                with self.subTest(func=func.__qualname__):
-                    with self.assertRaises(EngineError) as ctx:
-                        func(*args)
-                    self.assertEqual(ctx.exception.code, "E_NOT_IMPLEMENTED")
-                    self.assertEqual(ctx.exception.exit_code, 3)
-                    self.assertEqual(ctx.exception.details.get("milestone"), expected["milestone"])
-            self.assertFalse(absent_journal.exists())
+            root = Path(tmp)
+            cache = root / "cache.json"
+            cache.write_bytes((REPO_ROOT / "tests" / "fixtures" / "baseline" / "MSFS2024_informations.json").read_bytes())
+            config_path = root / "config.json"
+            config_path.write_text(
+                json.dumps(
+                    {
+                        "paths": {
+                            "cache": str(cache),
+                            "staging": str(root / "staging"),
+                            "state": str(root / "state"),
+                            "journal": str(root / "journal"),
+                            "backup": str(root / "backup"),
+                            "artifact": str(root / "artifact"),
+                            "log": str(root / "log"),
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            result = run_cli("apply-status", "--config", str(config_path))
+            self.assertEqual(result.returncode, 0, msg=result.stderr)
+            payload = json.loads(result.stdout)
+            self.assertTrue(payload["ok"])
+            self.assertIsNone(payload["result"]["journal"])
+            self.assertEqual(payload["result"]["legacy"]["retiredCount"], 0)
+            self.assertFalse((root / "staging").exists())
+            self.assertFalse((root / "state").exists())
+            self.assertFalse((root / "journal").exists())
 
     def test_canonical_id_foundation_matches_legacy_namespace(self) -> None:
         title = "Example title for M1"

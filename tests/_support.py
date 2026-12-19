@@ -95,7 +95,11 @@ def make_config(
         },
         "sdk": dict(sdk or {}),
         "runtime": dict(runtime or {}),
-        "features": dict(features or {}),
+        "features": {
+            "cache_apply_ordinary": True,
+            "cache_apply_structural": True,
+            **dict(features or {}),
+        },
     }
     write_json(config_path, data)
     return load_config(config_path, env={}), config_path

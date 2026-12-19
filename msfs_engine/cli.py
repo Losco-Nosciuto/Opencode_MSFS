@@ -13,7 +13,17 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import __version__, registry, schema, validation, version_gate, views
+from . import (
+    __version__,
+    apply as apply_engine,
+    approval,
+    authority,
+    registry,
+    schema,
+    validation,
+    version_gate,
+    views,
+)
 from .baseline import compute_manifest, verify_manifest
 from .config import EngineConfig, load_config
 from .diagnostics import engine_info, module_status
@@ -363,6 +373,160 @@ def _cmd_registry_mark_evidence(args: argparse.Namespace) -> dict[str, Any]:
     return success_receipt(command="registry_mark_evidence", result=result)
 
 
+def _cmd_apply(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    payload = _read_json_source(args.file, label="draft")
+    engine = apply_engine.CacheApplyEngine(config)
+    receipt = engine.apply(payload, auto=bool(args.auto))
+    return receipt
+
+
+def _cmd_apply_status(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    engine = apply_engine.CacheApplyEngine(config)
+    result = engine.status()
+    return success_receipt(
+        command="apply_status",
+        features=dict(config.features),
+        result=result,
+    )
+
+
+def _cmd_recover(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    engine = apply_engine.CacheApplyEngine(config)
+    result = engine.recover()
+    return success_receipt(command="recover", result=result)
+
+
+def _cmd_consent_status(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    store = approval.LocalApprovalStore(config)
+    record = store.get(args.pending_id)
+    if record is None:
+        raise EngineError(
+            "E_APPROVAL_NOT_FOUND",
+            "approval record not found",
+            details={"pendingId": args.pending_id},
+            exit_code=1,
+        )
+    return success_receipt(
+        command="consent_status",
+        result={
+            "pendingId": record.get("pendingId"),
+            "status": record.get("status"),
+            "approvalDigest": record.get("approvalDigest"),
+            "baseSha256": record.get("baseSha256"),
+            "expiresAt": record.get("expiresAt"),
+            "summary": record.get("summary"),
+            "audit": record.get("audit", []),
+        },
+    )
+
+
+def _cmd_consent_approve(args: argparse.Namespace) -> dict[str, Any]:
+    if args.auto:
+        raise EngineError(
+            "E_APPROVAL_NONINTERACTIVE",
+            "--auto can never confirm a structural operation; interactive approval is required",
+            details={"pendingId": args.pending_id, "reason": "--auto rejected"},
+            exit_code=1,
+        )
+    if not sys.stdin.isatty():
+        raise EngineError(
+            "E_APPROVAL_NONINTERACTIVE",
+            "structural approval requires an interactive terminal on stdin",
+            details={"pendingId": args.pending_id, "reason": "stdin is not a TTY"},
+            exit_code=1,
+        )
+    config = load_config(args.config)
+    store = approval.LocalApprovalStore(config)
+    pending = store.get(args.pending_id)
+    if pending is None:
+        raise EngineError(
+            "E_APPROVAL_NOT_FOUND",
+            "approval record not found",
+            details={"pendingId": args.pending_id},
+            exit_code=1,
+        )
+    if pending.get("status") != "pending":
+        status_name = pending.get("status")
+        code = {
+            "approved": "E_APPROVAL_ALREADY_APPROVED",
+            "consumed": "E_APPROVAL_CONSUMED",
+            "denied": "E_APPROVAL_DENIED",
+        }.get(str(status_name), "E_APPROVAL_STATE_CORRUPT")
+        raise EngineError(
+            code,
+            f"approval record is not pending (status={status_name})",
+            details={"pendingId": args.pending_id, "status": status_name},
+            exit_code=1,
+        )
+    digest = str(pending.get("approvalDigest", ""))
+    expected = f"APPROVE {digest[:12]}"
+    prompt_lines = [
+        "Structural cache operation requires explicit human confirmation.",
+        f"Pending ID: {pending.get('pendingId')}",
+        f"Digest: {digest}",
+        "Summary: " + json.dumps(pending.get("summary", {}), ensure_ascii=False, sort_keys=True),
+        f"Type exactly: {expected}",
+    ]
+    sys.stderr.write("\n".join(prompt_lines) + "\n> ")
+    sys.stderr.flush()
+    line = sys.stdin.readline()
+    sys.stderr.write("\n")
+    sys.stderr.flush()
+    confirmed = line != "" and line.rstrip("\r\n") == expected
+    record = store.approve(args.pending_id, confirmed=confirmed)
+    return success_receipt(
+        command="consent_approve",
+        result={
+            "pendingId": record.get("pendingId"),
+            "status": record.get("status"),
+            "approvalDigest": record.get("approvalDigest"),
+            "baseSha256": record.get("baseSha256"),
+            "approvedAt": record.get("approvedAt"),
+            "expiresAt": record.get("expiresAt"),
+        },
+    )
+
+
+def _cmd_consent_deny(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    store = approval.LocalApprovalStore(config)
+    record = store.deny(args.pending_id)
+    return success_receipt(
+        command="consent_deny",
+        result={
+            "pendingId": record.get("pendingId"),
+            "status": record.get("status"),
+            "deniedAt": record.get("deniedAt"),
+        },
+    )
+
+
+def _cmd_authority_register(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    draft = _read_json_source(args.file, label="update-request")
+    store = authority.AuthorityStore(config)
+    record = store.register(draft)
+    return success_receipt(command="authority_register", result=record)
+
+
+def _cmd_authority_get(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    store = authority.AuthorityStore(config)
+    record = store.get(args.ref)
+    if record is None:
+        raise EngineError(
+            "E_AUTHORITY_NOT_REGISTERED",
+            "authorityRef is not registered as a verified contract-A update request",
+            details={"authorityRef": args.ref},
+            exit_code=1,
+        )
+    return success_receipt(command="authority_get", result=record)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = _ArgumentParser(
         prog="msfs_engine",
@@ -513,6 +677,74 @@ def build_parser() -> argparse.ArgumentParser:
     me.add_argument("--state", required=True, choices=registry.EVIDENCE_STATES, help="target state")
     me.add_argument("--note", default=None, help="optional transition note")
     me.set_defaults(handler=_cmd_registry_mark_evidence)
+
+    apply_parser = subparsers.add_parser(
+        "apply", help="atomically apply a validated change-set or structural-request draft"
+    )
+    _add_config_option(apply_parser, suppress_default=True)
+    apply_parser.add_argument(
+        "--file", metavar="PATH", default="-", help="draft JSON file or '-' for stdin"
+    )
+    apply_parser.add_argument(
+        "--auto",
+        action="store_true",
+        help="compatibility flag; never creates or satisfies structural consent",
+    )
+    apply_parser.set_defaults(handler=_cmd_apply)
+
+    apply_status_parser = subparsers.add_parser(
+        "apply-status", help="read-only journal/legacy active state status"
+    )
+    _add_config_option(apply_status_parser, suppress_default=True)
+    apply_status_parser.set_defaults(handler=_cmd_apply_status)
+
+    recover_parser = subparsers.add_parser(
+        "recover", help="deterministically reconcile an incomplete cache transaction"
+    )
+    _add_config_option(recover_parser, suppress_default=True)
+    recover_parser.set_defaults(handler=_cmd_recover)
+
+    consent_parser = subparsers.add_parser(
+        "consent", help="local structural consent records"
+    )
+    consent_sub = consent_parser.add_subparsers(dest="consent_command", required=True)
+
+    consent_approve = consent_sub.add_parser(
+        "approve", help="interactively confirm a pending structural operation"
+    )
+    _add_config_option(consent_approve, suppress_default=True)
+    consent_approve.add_argument("--pending-id", required=True, metavar="ID", help="pending approval id")
+    consent_approve.add_argument(
+        "--auto", action="store_true", help="rejected; --auto can never grant consent"
+    )
+    consent_approve.set_defaults(handler=_cmd_consent_approve)
+
+    consent_deny = consent_sub.add_parser("deny", help="deny a pending structural operation")
+    _add_config_option(consent_deny, suppress_default=True)
+    consent_deny.add_argument("--pending-id", required=True, metavar="ID", help="pending approval id")
+    consent_deny.set_defaults(handler=_cmd_consent_deny)
+
+    consent_status = consent_sub.add_parser("status", help="show a local approval record")
+    _add_config_option(consent_status, suppress_default=True)
+    consent_status.add_argument("--pending-id", required=True, metavar="ID", help="pending approval id")
+    consent_status.set_defaults(handler=_cmd_consent_status)
+
+    authority_parser = subparsers.add_parser(
+        "authority", help="local immutable contract-A update-request registry"
+    )
+    authority_sub = authority_parser.add_subparsers(dest="authority_command", required=True)
+    auth_register = authority_sub.add_parser(
+        "register", help="register an update-request containing exact contract-A authority"
+    )
+    _add_config_option(auth_register, suppress_default=True)
+    auth_register.add_argument(
+        "--file", metavar="PATH", default="-", help="update-request JSON file or '-' for stdin"
+    )
+    auth_register.set_defaults(handler=_cmd_authority_register)
+    auth_get = authority_sub.add_parser("get", help="read a registered authority record")
+    _add_config_option(auth_get, suppress_default=True)
+    auth_get.add_argument("--ref", required=True, metavar="REF", help="authorityRef")
+    auth_get.set_defaults(handler=_cmd_authority_get)
 
     return parser
 
