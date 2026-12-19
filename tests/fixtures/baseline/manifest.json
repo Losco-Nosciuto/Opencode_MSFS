@@ -1,0 +1,292 @@
+{
+  "manifest_version": 1,
+  "file": {
+    "name": "MSFS2024_informations.json",
+    "size_bytes": 337447,
+    "sha256": "9e86abc10f8d8a3b6a0d4ab3120eb3d73b1884bf46bc3071f557756abccf05eb",
+    "git_blob_sha1": "55455c412cfa002043d90a4f2066cb74325402df",
+    "bom": false,
+    "line_endings": {
+      "crlf": 0,
+      "lf": 2899
+    }
+  },
+  "format_version": 2,
+  "counts": {
+    "categories": 18,
+    "entries": 65,
+    "edition_trail_rows": 47,
+    "cross_references": 24,
+    "related": 77,
+    "supersedes": 0,
+    "legacy_uuids": 10,
+    "legacy_exceptions": 1
+  },
+  "categories": [
+    {
+      "number": 1,
+      "title": "Scenery Objects",
+      "entries": 1,
+      "has_reserved_note": false,
+      "cross_references": 5
+    },
+    {
+      "number": 2,
+      "title": "Scenery SimObjects",
+      "entries": 17,
+      "has_reserved_note": false,
+      "cross_references": 0
+    },
+    {
+      "number": 3,
+      "title": "Aircraft Simobjects",
+      "entries": 0,
+      "has_reserved_note": true,
+      "cross_references": 6
+    },
+    {
+      "number": 4,
+      "title": "Blender Pipeline for Modeling and Animations",
+      "entries": 16,
+      "has_reserved_note": false,
+      "cross_references": 4
+    },
+    {
+      "number": 5,
+      "title": "Blender Third Parties (Addons / Plugins)",
+      "entries": 1,
+      "has_reserved_note": false,
+      "cross_references": 2
+    },
+    {
+      "number": 6,
+      "title": "External Tools (Various)",
+      "entries": 0,
+      "has_reserved_note": true,
+      "cross_references": 0
+    },
+    {
+      "number": 7,
+      "title": "AI-Assisted Asset Generation",
+      "entries": 0,
+      "has_reserved_note": true,
+      "cross_references": 0
+    },
+    {
+      "number": 8,
+      "title": "Adobe 3D Painter Pipeline for Texturing",
+      "entries": 2,
+      "has_reserved_note": false,
+      "cross_references": 0
+    },
+    {
+      "number": 9,
+      "title": "Terrain Edition (Satellite and CGL)",
+      "entries": 2,
+      "has_reserved_note": false,
+      "cross_references": 0
+    },
+    {
+      "number": 10,
+      "title": "Projected Meshes",
+      "entries": 1,
+      "has_reserved_note": false,
+      "cross_references": 1
+    },
+    {
+      "number": 11,
+      "title": "RPN Schematics and Quirks",
+      "entries": 3,
+      "has_reserved_note": false,
+      "cross_references": 4
+    },
+    {
+      "number": 12,
+      "title": "DevMode - Texturing (Polygons and Aprons)",
+      "entries": 1,
+      "has_reserved_note": false,
+      "cross_references": 1
+    },
+    {
+      "number": 13,
+      "title": "DevMode - Workarounds",
+      "entries": 2,
+      "has_reserved_note": false,
+      "cross_references": 0
+    },
+    {
+      "number": 14,
+      "title": "DevMode - Runways",
+      "entries": 0,
+      "has_reserved_note": true,
+      "cross_references": 0
+    },
+    {
+      "number": 15,
+      "title": "DevMode - Various",
+      "entries": 7,
+      "has_reserved_note": false,
+      "cross_references": 0
+    },
+    {
+      "number": 16,
+      "title": "DevMode - Light Presets",
+      "entries": 0,
+      "has_reserved_note": true,
+      "cross_references": 0
+    },
+    {
+      "number": 17,
+      "title": "Open Questions (Unknowns)",
+      "entries": 7,
+      "has_reserved_note": false,
+      "cross_references": 0
+    },
+    {
+      "number": 18,
+      "title": "MSFS Programmability Gotchas",
+      "entries": 5,
+      "has_reserved_note": false,
+      "cross_references": 1
+    }
+  ],
+  "entry_ids": [
+    "9580789a-649e-59d7-821c-17423d1dcfe0",
+    "f4f0310c-1c8f-5465-ab77-d17ad5b085c9",
+    "5795f656-5908-5987-93f8-c1715bbc80c7",
+    "d20e0905-9d93-56ba-a0af-a8311bf31b89",
+    "25274e73-125d-5f3e-bce2-819cb00e9df3",
+    "648c4c70-3fc2-5375-b50d-4e756c3863dd",
+    "5c37f0c6-4abc-5164-bb98-2af77ecfcfef",
+    "e09c06fa-a6ce-5a03-a330-bc026ab86cd5",
+    "53c5d037-1e0e-534c-b4aa-3b26dbc89a65",
+    "32fab0dd-8105-536b-b3d9-c0ddb63cd71d",
+    "15f9fb5a-7969-5a0d-908e-a96f5cf65c3d",
+    "b2352151-91d2-5325-8e98-95b4c743e185",
+    "b2e0c233-2e22-50f3-a59e-998a9af58963",
+    "40ee0d17-5246-5cd7-ab7c-de9cf89f727c",
+    "dcdda7d6-ccca-5f40-80f2-d800d3822e64",
+    "38d8c6f1-f113-5181-b8c0-467f364d4192",
+    "a788efd9-90b1-5261-ae87-f96d800c50f2",
+    "e408359e-7cd9-595b-a490-66105a5a28ce",
+    "81cd568b-dc4b-575f-88a8-3d77e191c941",
+    "ba53a7fe-c1a6-5f06-90ee-2f32fb82d797",
+    "86a65df2-cac3-5b3c-9b17-77461e23831c",
+    "841214c7-92dd-5e12-b404-e0e13c09a430",
+    "dd4a7cc4-5dbe-55e1-a9fa-547afaed1703",
+    "6f8372a1-2b16-5cdf-a557-efbe5e44c043",
+    "870f4be8-569b-5737-9302-df2c78829cae",
+    "652aa495-05be-58d6-8492-641d2175c011",
+    "86dc37c8-b3f3-5fe7-8d51-8ae37fc3da48",
+    "d6de0337-a89f-53e9-9179-b55246a96f6f",
+    "84b783d0-1c0a-50df-acc4-095d041a3aae",
+    "6a81feda-b55b-5507-9e8e-f98f069bb9f6",
+    "878422dd-5652-5a3f-aa2e-7ba7284de6a7",
+    "e1934755-6087-5233-9114-edee67f7d821",
+    "f3e6ab2f-a7c6-5b98-9417-f392fa336544",
+    "0147db0e-ebb2-52e2-8479-5b7cc7efb07e",
+    "1c2e86e0-5749-5b0e-9dc8-1a80ffd6306b",
+    "8cf8364f-9f46-5c46-ab7c-9f8a50da91bf",
+    "445b0381-ae8e-5fbd-8bf1-6a4e42dd0685",
+    "d32b62db-e1cb-5b61-9c68-ba0b3e863e00",
+    "525bed1c-5cc5-5605-a513-bdc6a76f70c2",
+    "03dad8d5-f8f4-5f23-a258-4515e5400dcb",
+    "d1451c78-5b98-519c-951c-187a4defbfaa",
+    "1f33b26f-d3d6-5230-b624-a855a7c37dd8",
+    "3e54ce18-2136-5167-8d81-45de1dce2a64",
+    "e804a48b-d351-50bc-be79-e86d2086aa19",
+    "90ca5472-4a58-5a9f-9fef-3d68d3a452d4",
+    "f7487036-5dfe-57cc-a4cb-f6d743a76b16",
+    "223275a8-3213-5302-b3db-2ec156b18e8c",
+    "6fe648d5-d9d6-5a50-b1a9-578f68323f5e",
+    "8b9a8e05-a2eb-5912-a8f9-c47f707ae6b8",
+    "0691d5b6-ab50-5811-8d35-2373649d038f",
+    "f5abbe84-53d6-58c0-a7b9-39ddfe92f10b",
+    "649bc812-eb82-556d-b113-6b0a3387c816",
+    "a483c3e3-31a3-514b-a165-45cb6006872f",
+    "b9748d81-6a57-538b-9162-2c2a4950de0f",
+    "019eec22-ec04-5b52-b5b5-10e9ea2c722e",
+    "22dfbc83-3dd0-5795-8f22-a6e9fd240a68",
+    "d6fe89a0-3038-5a0a-b6d4-d7ea90f81030",
+    "85f14d73-1032-595f-8a9c-53d4e22a8bdd",
+    "6cb28791-9c2b-56e2-9f51-22254cb77ccf",
+    "acce152b-74c2-5cf8-99fb-e4a11083d396",
+    "b17fb0a4-cb15-5454-9bdb-2d22b5be3cd4",
+    "93545927-bcd0-58b0-a034-c7a5d61a0e97",
+    "7b35b7cd-2371-5e3e-8e37-2151324003fe",
+    "ef24eb5c-39fa-543a-88f6-887ef89cc730",
+    "1da5602f-ef34-5d45-bdcd-ceaf604c1279"
+  ],
+  "legacy_uuids": [
+    {
+      "id": "f4f0310c-1c8f-5465-ab77-d17ad5b085c9",
+      "title": "Scenery SimObjects read only global-scope variables — never the user aircraft's A: state",
+      "canonical_uuid": "d935b903-ab15-5e8d-ba35-88b946c92d2a"
+    },
+    {
+      "id": "53c5d037-1e0e-534c-b4aa-3b26dbc89a65",
+      "title": "Pattern A — Scenario proximity trigger (reacts to the user by design)",
+      "canonical_uuid": "6a299f6c-2f24-5815-8368-de01a551bce8"
+    },
+    {
+      "id": "b2e0c233-2e22-50f3-a59e-998a9af58963",
+      "title": "Scenery animation scope — scenery objects CAN animate: Standard `<Animation type=\"Standard\" typeParam=\"AutoPlay\">` plays on render on plain scenery objects (lighthouse mirror, bone/armature glTF); sim-reactive animation (wind → windsock, aircraft → jetway) is the Scenery SimObj path (category=StaticObject, DistanceToNotAnimate)",
+      "canonical_uuid": "fa3b2927-5430-5ce4-b83d-ef46de7a5073"
+    },
+    {
+      "id": "40ee0d17-5246-5cd7-ab7c-de9cf89f727c",
+      "title": "Random looping-animation selection — `<AnimGraph>` `<BlendTreeState doBlend=\"FALSE\">` weighted-random next clip per loop end; `typeParam=\"AutoPlay,Random\"` for autoplay + random start frame",
+      "canonical_uuid": "49be179c-d382-5956-bc68-eea24c904ccb"
+    },
+    {
+      "id": "86dc37c8-b3f3-5fe7-8d51-8ae37fc3da48",
+      "title": "MSFS 2024 rain on materials: `Receive Rain` opt-in — Windshield / Clearcoat only (standard and glass stay dry)",
+      "canonical_uuid": "8a8bd9c6-4f88-5fb2-97c6-c10d83356e38"
+    },
+    {
+      "id": "f3e6ab2f-a7c6-5b98-9417-f392fa336544",
+      "title": "Renaming an exported glTF breaks the build — internal `.bin` buffer reference keeps the old name (`tinygltf: File not found`); re-point the JSON URI or export with final names",
+      "canonical_uuid": "7ed138cb-6509-5f35-b001-13965ca2cd03"
+    },
+    {
+      "id": "1c2e86e0-5749-5b0e-9dc8-1a80ffd6306b",
+      "title": "Bake texture→vertex color for LOD testing — UVs must match (decimate-friendly); one-click Shader Editor bake; author-revived tool → Blender 4.5",
+      "canonical_uuid": "6f3f5122-b5c9-5a74-96c5-1fdcbb7946ad"
+    },
+    {
+      "id": "445b0381-ae8e-5fbd-8bf1-6a4e42dd0685",
+      "title": "Substance Painter bake artifacts — `Average Normal` flag (Normal Tangent baker, default ON) breaks AO / curvature / thickness",
+      "canonical_uuid": "5db88beb-a603-5e83-854d-a0676f475b51"
+    },
+    {
+      "id": "223275a8-3213-5302-b3db-2ec156b18e8c",
+      "title": "2020→2024 project conversion — 2024 compiler hang at `Generating Package Information` (no error) / editor CTD; practice: port from 2020, don't convert",
+      "canonical_uuid": "c5b41498-9eb4-5eac-b45a-bcad84ddc5fb"
+    },
+    {
+      "id": "85f14d73-1032-595f-8a9c-53d4e22a8bdd",
+      "title": "BlendTreeState first clip on state entry / first render — random draw or first-listed? (docs define weighted random only for picks after an animation ENDS)",
+      "canonical_uuid": "e46a427c-e9a0-5441-8269-37a5db5aae50"
+    }
+  ],
+  "legacy_exceptions": [
+    {
+      "entry_id": "019eec22-ec04-5b52-b5b5-10e9ea2c722e",
+      "title": "`A:PLANE HEADING DEGREES TRUE` inside the official windmill template:",
+      "field": "confidence",
+      "value": "medium"
+    }
+  ],
+  "status_values": [
+    "empirical",
+    "fact (cited)",
+    "fact (memory)",
+    "inferred",
+    "unknown",
+    "user-typed (authoritative)"
+  ],
+  "omitted_meta_sections": [
+    "Contents",
+    "INDEX — categories → starting line"
+  ]
+}
