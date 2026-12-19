@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 import msfs_engine
-from msfs_engine import views, patch, journal, staging, batch, diagnostics, ids
+from msfs_engine import patch, journal, staging, batch, diagnostics, ids
 from msfs_engine.errors import EngineError
 
 from _support import REPO_ROOT, run_cli
@@ -20,11 +20,14 @@ class EngineModuleTests(unittest.TestCase):
             "config",
             "baseline",
             "ids",
+            "jsonutil",
             "schema",
+            "validation",
             "views",
+            "version_gate",
+            "registry",
             "patch",
             "journal",
-            "validation",
             "staging",
             "batch",
             "diagnostics",
@@ -40,6 +43,8 @@ class EngineModuleTests(unittest.TestCase):
         self.assertEqual(status["baseline"]["milestone"], "M1")
         self.assertEqual(status["schema"]["milestone"], "M2")
         self.assertEqual(status["views"]["milestone"], "M3")
+        self.assertEqual(status["version_gate"]["milestone"], "M3")
+        self.assertEqual(status["registry"]["milestone"], "M3")
         self.assertEqual(status["patch"]["milestone"], "M4")
         self.assertIsInstance(msfs_engine.__version__, str)
 
@@ -48,9 +53,6 @@ class EngineModuleTests(unittest.TestCase):
             absent_journal = Path(tmp) / "not-created"
             journal_handle = journal.TransactionJournal(absent_journal)
             calls = [
-                (views.build_cache_view, (), {"milestone": "M3"}),
-                (views.cache_lookup, (), {"milestone": "M3"}),
-                (views.get_entry, (), {"milestone": "M3"}),
                 (patch.preview_patch, (), {"milestone": "M4"}),
                 (patch.apply_patch, (), {"milestone": "M4"}),
                 (journal_handle.begin, (), {"milestone": "M4"}),

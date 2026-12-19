@@ -13,14 +13,13 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import __version__, schema
+from . import __version__, registry, schema, validation, version_gate, views
 from .baseline import compute_manifest, verify_manifest
 from .config import EngineConfig, load_config
 from .diagnostics import engine_info, module_status
 from .errors import EngineError
 from .jsonutil import StrictJSONError, loads_strict
 from .receipts import dumps, success_receipt
-from . import validation
 
 
 class _ArgumentParser(argparse.ArgumentParser):
@@ -253,6 +252,117 @@ def _cmd_validate_preconditions(args: argparse.Namespace) -> dict[str, Any]:
     return success_receipt(command="validate_preconditions", report=report)
 
 
+def _cmd_lookup(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    cache_path = _resolve_arg_path(args.cache) if args.cache else config.paths.cache
+    result = views.cache_lookup(
+        args.query or "",
+        cache_path=cache_path,
+        config=config,
+        view_ref=args.view_ref,
+        entry_id=args.entry_id,
+        title=args.title,
+        category=args.category,
+        tag=args.tag,
+        status=args.status if args.status else None,
+        kind=args.kind,
+        limit=args.limit,
+        offset=args.offset,
+        include_full=args.full,
+        snippet_chars=args.snippet_chars,
+    )
+    return success_receipt(command="lookup", result=result)
+
+
+def _cmd_entry(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    cache_path = _resolve_arg_path(args.cache) if args.cache else config.paths.cache
+    result = views.get_entry(
+        args.id,
+        cache_path=cache_path,
+        config=config,
+        view_ref=args.view_ref,
+    )
+    return success_receipt(command="entry", result=result)
+
+
+def _cmd_version_gate(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    gate = version_gate.VersionGate(config)
+    result = gate.evaluate(
+        args.run_id,
+        cache_only=args.cache_only,
+        offline=args.offline,
+        refresh=args.refresh,
+        timeout_seconds=args.timeout,
+        ttl_seconds=args.ttl,
+    )
+    return success_receipt(command="version_gate", result=result)
+
+
+def _parse_json_option(raw: str | None, *, label: str) -> dict[str, Any] | None:
+    if raw is None:
+        return None
+    try:
+        value = loads_strict(raw)
+    except (json.JSONDecodeError, StrictJSONError) as exc:
+        raise EngineError(
+            "E_CLI_INVALID_JSON",
+            f"{label} is not valid JSON: {exc}",
+            details={"option": label},
+            exit_code=2,
+        ) from exc
+    if not isinstance(value, dict):
+        raise EngineError("E_CLI_ARGUMENT", f"{label} must be a JSON object", exit_code=2)
+    return value
+
+
+def _cmd_registry_register_result(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    draft = _read_json_source(args.file, label="result draft")
+    metadata = _parse_json_option(args.metadata_json, label="metadata")
+    store = registry.ArtifactRegistry(config)
+    result = store.register_result(draft, metadata=metadata)
+    return success_receipt(command="registry_register_result", result=result)
+
+
+def _cmd_registry_get_result(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    store = registry.ArtifactRegistry(config)
+    result = store.get_result(args.id, summary=args.summary)
+    return success_receipt(command="registry_get_result", result=result)
+
+
+def _cmd_registry_register_evidence(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    proposal = _read_json_source(args.file, label="evidence proposal")
+    context = _parse_json_option(args.context_json, label="context")
+    store = registry.ArtifactRegistry(config)
+    result = store.register_source_evidence(proposal, context=context)
+    return success_receipt(command="registry_register_evidence", result=result)
+
+
+def _cmd_registry_get_evidence(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    store = registry.ArtifactRegistry(config)
+    result = store.get_evidence(args.id)
+    return success_receipt(command="registry_get_evidence", result=result)
+
+
+def _cmd_registry_find_evidence(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    store = registry.ArtifactRegistry(config)
+    result = store.find_evidence_by_locator(args.locator, rung=args.rung)
+    return success_receipt(command="registry_find_evidence", result=result)
+
+
+def _cmd_registry_mark_evidence(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    store = registry.ArtifactRegistry(config)
+    result = store.record_evidence_state(args.id, args.state, note=args.note)
+    return success_receipt(command="registry_mark_evidence", result=result)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = _ArgumentParser(
         prog="msfs_engine",
@@ -330,6 +440,79 @@ def build_parser() -> argparse.ArgumentParser:
     preconditions_parser.add_argument("--guide", metavar="PATH", help="guide JSON path")
     preconditions_parser.add_argument("--legacy-registry", metavar="PATH", help="legacy exception registry JSON")
     preconditions_parser.set_defaults(handler=_cmd_validate_preconditions)
+
+    lookup_parser = subparsers.add_parser("lookup", help="deterministic read-only cache lookup")
+    _add_config_option(lookup_parser, suppress_default=True)
+    lookup_parser.add_argument("--query", metavar="TEXT", default="", help="full-text query terms")
+    lookup_parser.add_argument("--entry-id", metavar="UUID", help="exact entry id filter")
+    lookup_parser.add_argument("--title", metavar="TEXT", help="title substring filter")
+    lookup_parser.add_argument("--category", metavar="NAME", help="category title/number filter")
+    lookup_parser.add_argument("--tag", metavar="TAG", help="exact tag filter")
+    lookup_parser.add_argument("--status", action="append", metavar="STATUS", help="statusValues filter (repeatable)")
+    lookup_parser.add_argument("--kind", metavar="KIND", help="kind filter")
+    lookup_parser.add_argument("--limit", type=int, default=None, help="maximum results (capped by config)")
+    lookup_parser.add_argument("--offset", type=int, default=0, help="pagination offset")
+    lookup_parser.add_argument("--full", action="store_true", help="include full entries")
+    lookup_parser.add_argument("--snippet-chars", type=int, default=None, help="snippet length override")
+    lookup_parser.add_argument("--cache", metavar="PATH", help="cache file (default: configured cache)")
+    lookup_parser.add_argument("--view-ref", metavar="REF", help="expected view reference")
+    lookup_parser.set_defaults(handler=_cmd_lookup)
+
+    entry_parser = subparsers.add_parser("entry", help="get one full cache entry by id")
+    _add_config_option(entry_parser, suppress_default=True)
+    entry_parser.add_argument("--id", required=True, metavar="UUID", help="entry id")
+    entry_parser.add_argument("--cache", metavar="PATH", help="cache file (default: configured cache)")
+    entry_parser.add_argument("--view-ref", metavar="REF", help="expected view reference")
+    entry_parser.set_defaults(handler=_cmd_entry)
+
+    gate_parser = subparsers.add_parser("version-gate", help="run the lazy SDK version gate")
+    _add_config_option(gate_parser, suppress_default=True)
+    gate_parser.add_argument("--run-id", default="cli", help="run identifier for reuse/TTL")
+    gate_parser.add_argument("--cache-only", action="store_true", help="never contact remote")
+    gate_parser.add_argument("--offline", action="store_true", help="offline mode; never contact remote")
+    gate_parser.add_argument("--refresh", action="store_true", help="force a new remote check")
+    gate_parser.add_argument("--timeout", type=float, default=None, help="remote timeout seconds")
+    gate_parser.add_argument("--ttl", type=int, default=None, help="run TTL seconds")
+    gate_parser.set_defaults(handler=_cmd_version_gate)
+
+    registry_parser = subparsers.add_parser("registry", help="evidence and artifact registry commands")
+    registry_sub = registry_parser.add_subparsers(dest="registry_command", required=True)
+
+    rr = registry_sub.add_parser("register-result", help="register a research/scout result draft")
+    _add_config_option(rr, suppress_default=True)
+    rr.add_argument("--file", metavar="PATH", default="-", help="draft JSON file or '-' for stdin")
+    rr.add_argument("--metadata-json", metavar="JSON", help="optional envelope metadata JSON object")
+    rr.set_defaults(handler=_cmd_registry_register_result)
+
+    gr = registry_sub.add_parser("get-result", help="get a registered result by id")
+    _add_config_option(gr, suppress_default=True)
+    gr.add_argument("--id", required=True, metavar="ID", help="result id")
+    gr.add_argument("--summary", action="store_true", help="return compact summary only")
+    gr.set_defaults(handler=_cmd_registry_get_result)
+
+    re = registry_sub.add_parser("register-evidence", help="register a source-evidence proposal")
+    _add_config_option(re, suppress_default=True)
+    re.add_argument("--file", metavar="PATH", default="-", help="proposal JSON file or '-' for stdin")
+    re.add_argument("--context-json", metavar="JSON", help="optional acquisition context JSON object")
+    re.set_defaults(handler=_cmd_registry_register_evidence)
+
+    ge = registry_sub.add_parser("get-evidence", help="get a registered evidence record")
+    _add_config_option(ge, suppress_default=True)
+    ge.add_argument("--id", required=True, metavar="ID", help="evidence id")
+    ge.set_defaults(handler=_cmd_registry_get_evidence)
+
+    fe = registry_sub.add_parser("find-evidence", help="find evidence records by locator")
+    _add_config_option(fe, suppress_default=True)
+    fe.add_argument("--locator", required=True, help="original locator")
+    fe.add_argument("--rung", help="optional canonical rung filter")
+    fe.set_defaults(handler=_cmd_registry_find_evidence)
+
+    me = registry_sub.add_parser("mark-evidence", help="record a forward evidence state transition")
+    _add_config_option(me, suppress_default=True)
+    me.add_argument("--id", required=True, metavar="ID", help="evidence id")
+    me.add_argument("--state", required=True, choices=registry.EVIDENCE_STATES, help="target state")
+    me.add_argument("--note", default=None, help="optional transition note")
+    me.set_defaults(handler=_cmd_registry_mark_evidence)
 
     return parser
 

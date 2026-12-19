@@ -91,6 +91,8 @@ flowchart LR
 
 ### M3 — Servizi deterministici read-only: lookup, version gate, evidenze e artifact
 
+**Stato M3: implementato su Linux, in attesa di review — verifica Windows reale UNVERIFIED** (verifiche residue: esecuzione della suite su Windows reale; comando `python3 -B -m unittest discover -s tests -v`; controllo live della pagina ufficiale eseguito una volta il 19/12/2026). Servizi in `msfs_engine/views.py`, `msfs_engine/version_gate.py`, `msfs_engine/registry.py`; test in `tests/test_views_lookup.py`, `tests/test_version_gate.py`, `tests/test_registry.py`.
+
 - **Obiettivo**: offrire agli agenti/plugin servizi deterministici in lettura e un registro immutabile di evidenze/artifact, eliminando letture ripetute di guida/cache e version gate duplicati.
 - **Dipendenze**: M1, M2.
 - **Deliverable**:

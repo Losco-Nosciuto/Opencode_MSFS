@@ -26,6 +26,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
+from urllib.parse import urlparse
 
 from .errors import ConfigError
 from .jsonutil import StrictJSONError, loads_strict
@@ -61,6 +62,10 @@ DEFAULT_SDK: dict[str, Any] = {
     "documentation": "Documentation",
     "samples": "Samples",
     "version_file": "version.txt",
+    "documentation_version_file": "version.txt",
+    "release_notes_url": "https://docs.flightsimulator.com/msfs2024/retail/introduction/sdk-release-notes/",
+    "release_notes_track": "retail",
+    "manifest_url": "https://sdk.flightsimulator.com/msfs2024/files/sdk.json",
 }
 
 DEFAULT_RUNTIME: dict[str, Any] = {
@@ -68,6 +73,11 @@ DEFAULT_RUNTIME: dict[str, Any] = {
     "staging_retention_days": 30,
     "journal_retention_days": 30,
     "artifact_retention_days": 30,
+    "version_gate_timeout_seconds": 10.0,
+    "version_gate_ttl_seconds": 300,
+    "lookup_default_limit": 20,
+    "lookup_max_limit": 100,
+    "lookup_snippet_chars": 240,
 }
 
 
@@ -99,12 +109,17 @@ class SdkConfig:
     documentation: Path | None
     samples: Path | None
     version_file: Path | None
+    documentation_version_file: Path | None
     wine_prefix: Path | None
     root_spec: str | None
     wine_prefix_spec: str | None
     documentation_spec: str
     samples_spec: str
     version_file_spec: str
+    documentation_version_file_spec: str
+    release_notes_url: str
+    release_notes_track: str
+    manifest_url: str
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -113,12 +128,21 @@ class SdkConfig:
             "documentation": str(self.documentation) if self.documentation is not None else None,
             "samples": str(self.samples) if self.samples is not None else None,
             "version_file": str(self.version_file) if self.version_file is not None else None,
+            "documentation_version_file": (
+                str(self.documentation_version_file)
+                if self.documentation_version_file is not None
+                else None
+            ),
+            "release_notes_url": self.release_notes_url,
+            "release_notes_track": self.release_notes_track,
+            "manifest_url": self.manifest_url,
             "spec": {
                 "root": self.root_spec,
                 "wine_prefix": self.wine_prefix_spec,
                 "documentation": self.documentation_spec,
                 "samples": self.samples_spec,
                 "version_file": self.version_file_spec,
+                "documentation_version_file": self.documentation_version_file_spec,
             },
         }
 
@@ -129,6 +153,11 @@ class RuntimeConfig:
     staging_retention_days: int
     journal_retention_days: int
     artifact_retention_days: int
+    version_gate_timeout_seconds: float
+    version_gate_ttl_seconds: int
+    lookup_default_limit: int
+    lookup_max_limit: int
+    lookup_snippet_chars: int
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -136,6 +165,11 @@ class RuntimeConfig:
             "staging_retention_days": self.staging_retention_days,
             "journal_retention_days": self.journal_retention_days,
             "artifact_retention_days": self.artifact_retention_days,
+            "version_gate_timeout_seconds": self.version_gate_timeout_seconds,
+            "version_gate_ttl_seconds": self.version_gate_ttl_seconds,
+            "lookup_default_limit": self.lookup_default_limit,
+            "lookup_max_limit": self.lookup_max_limit,
+            "lookup_snippet_chars": self.lookup_snippet_chars,
         }
 
 
@@ -185,6 +219,11 @@ class EngineConfig:
             status["sdk_version_file"] = {
                 "path": str(self.sdk.version_file),
                 "exists": self.sdk.version_file.is_file(),
+            }
+        if self.sdk.documentation_version_file is not None:
+            status["sdk_documentation_version_file"] = {
+                "path": str(self.sdk.documentation_version_file),
+                "exists": self.sdk.documentation_version_file.is_file(),
             }
         return status
 
@@ -381,11 +420,40 @@ def _validate_runtime(section: dict[str, Any]) -> RuntimeConfig:
             raise _invalid_type(f"runtime.{key}", "non-negative integer")
         if value < 0:
             raise _invalid_value(f"runtime.{key}", "must be non-negative")
+    gate_timeout = section["version_gate_timeout_seconds"]
+    if isinstance(gate_timeout, bool) or not isinstance(gate_timeout, (int, float)):
+        raise _invalid_type("runtime.version_gate_timeout_seconds", "positive number")
+    if not math.isfinite(float(gate_timeout)) or float(gate_timeout) <= 0:
+        raise _invalid_value("runtime.version_gate_timeout_seconds", "must be a positive finite number")
+    ttl = section["version_gate_ttl_seconds"]
+    if isinstance(ttl, bool) or not isinstance(ttl, int):
+        raise _invalid_type("runtime.version_gate_ttl_seconds", "non-negative integer")
+    if ttl < 0:
+        raise _invalid_value("runtime.version_gate_ttl_seconds", "must be non-negative")
+    default_limit = section["lookup_default_limit"]
+    max_limit = section["lookup_max_limit"]
+    snippet_chars = section["lookup_snippet_chars"]
+    for key, value in (
+        ("lookup_default_limit", default_limit),
+        ("lookup_max_limit", max_limit),
+        ("lookup_snippet_chars", snippet_chars),
+    ):
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise _invalid_type(f"runtime.{key}", "positive integer")
+        if value < 1:
+            raise _invalid_value(f"runtime.{key}", "must be >= 1")
+    if default_limit > max_limit:
+        raise _invalid_value("runtime.lookup_default_limit", "must not exceed lookup_max_limit")
     return RuntimeConfig(
         lock_timeout_seconds=float(timeout),
         staging_retention_days=int(section["staging_retention_days"]),
         journal_retention_days=int(section["journal_retention_days"]),
         artifact_retention_days=int(section["artifact_retention_days"]),
+        version_gate_timeout_seconds=float(gate_timeout),
+        version_gate_ttl_seconds=int(ttl),
+        lookup_default_limit=int(default_limit),
+        lookup_max_limit=int(max_limit),
+        lookup_snippet_chars=int(snippet_chars),
     )
 
 
@@ -540,24 +608,48 @@ def load_config(
     documentation_spec = _validate_relative_spec(sdk_section["documentation"], "sdk.documentation")
     samples_spec = _validate_relative_spec(sdk_section["samples"], "sdk.samples")
     version_file_spec = _validate_relative_spec(sdk_section["version_file"], "sdk.version_file")
+    doc_version_spec = _validate_relative_spec(
+        sdk_section["documentation_version_file"], "sdk.documentation_version_file"
+    )
+    release_notes_url = sdk_section["release_notes_url"]
+    if not isinstance(release_notes_url, str) or not release_notes_url.strip():
+        raise _invalid_type("sdk.release_notes_url", "non-empty URL string")
+    parsed_url = urlparse(release_notes_url)
+    if parsed_url.scheme not in ("http", "https") or not parsed_url.netloc:
+        raise _invalid_value("sdk.release_notes_url", "must be an http(s) URL")
+    release_notes_track = sdk_section["release_notes_track"]
+    if not isinstance(release_notes_track, str) or release_notes_track not in ("retail", "flighting"):
+        raise _invalid_value("sdk.release_notes_track", "must be 'retail' or 'flighting'")
+    manifest_url = sdk_section["manifest_url"]
+    if not isinstance(manifest_url, str) or not manifest_url.strip():
+        raise _invalid_type("sdk.manifest_url", "non-empty URL string")
+    parsed_manifest = urlparse(manifest_url)
+    if parsed_manifest.scheme not in ("http", "https") or not parsed_manifest.netloc:
+        raise _invalid_value("sdk.manifest_url", "must be an http(s) URL")
     if root_path is not None:
         root_resolved = root_path
         documentation_path = root_resolved.joinpath(*documentation_spec.split("/"))
         samples_path = root_resolved.joinpath(*samples_spec.split("/"))
         version_file_path = root_resolved.joinpath(*version_file_spec.split("/"))
+        documentation_version_path = documentation_path.joinpath(*doc_version_spec.split("/"))
     else:
-        documentation_path = samples_path = version_file_path = None
+        documentation_path = samples_path = version_file_path = documentation_version_path = None
     sdk_config = SdkConfig(
         root=root_path,
         documentation=documentation_path,
         samples=samples_path,
         version_file=version_file_path,
+        documentation_version_file=documentation_version_path,
         wine_prefix=wine_prefix_path,
         root_spec=root_spec,
         wine_prefix_spec=raw_wine_prefix,
         documentation_spec=documentation_spec,
         samples_spec=samples_spec,
         version_file_spec=version_file_spec,
+        documentation_version_file_spec=doc_version_spec,
+        release_notes_url=release_notes_url.strip(),
+        release_notes_track=release_notes_track,
+        manifest_url=manifest_url.strip(),
     )
 
     runtime_section = _check_section(data.get("runtime"), "runtime", DEFAULT_RUNTIME)

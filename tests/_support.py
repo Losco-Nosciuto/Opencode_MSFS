@@ -10,6 +10,8 @@ import sys
 from pathlib import Path
 from typing import Any, Mapping
 
+from msfs_engine.config import EngineConfig, load_config
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = REPO_ROOT / "tests" / "fixtures" / "baseline"
 BASELINE_CACHE = FIXTURES / "MSFS2024_informations.json"
@@ -65,3 +67,35 @@ def run_python(
 
 def run_cli(*args: str, **kwargs: Any) -> subprocess.CompletedProcess[str]:
     return run_python(["-m", "msfs_engine", *args], **kwargs)
+
+
+def make_config(
+    tmp_dir: str | Path,
+    *,
+    cache: Path = BASELINE_CACHE,
+    artifact: Path | None = None,
+    sdk: Mapping[str, Any] | None = None,
+    runtime: Mapping[str, Any] | None = None,
+    features: Mapping[str, Any] | None = None,
+    name: str = "engine config.json",
+) -> tuple[EngineConfig, Path]:
+    """Create an isolated configuration file under a temp directory."""
+    root = Path(tmp_dir)
+    config_path = root / name
+    artifact_dir = Path(artifact) if artifact is not None else root / "artifacts"
+    data = {
+        "paths": {
+            "cache": str(cache),
+            "staging": str(root / "staging"),
+            "state": str(root / "state"),
+            "journal": str(root / "journal"),
+            "backup": str(root / "backup"),
+            "artifact": str(artifact_dir),
+            "log": str(root / "log"),
+        },
+        "sdk": dict(sdk or {}),
+        "runtime": dict(runtime or {}),
+        "features": dict(features or {}),
+    }
+    write_json(config_path, data)
+    return load_config(config_path, env={}), config_path
