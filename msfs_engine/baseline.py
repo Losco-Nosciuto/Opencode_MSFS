@@ -15,6 +15,7 @@ from typing import Any
 
 from .errors import EngineError
 from .ids import canonical_entry_id
+from .jsonutil import StrictJSONError, loads_strict
 
 MILESTONE = "M1"
 MANIFEST_VERSION = 1
@@ -57,7 +58,7 @@ def _read_cache_json(cache_path: Path) -> tuple[bytes, dict[str, Any]]:
             details={"path": str(cache_path), "reason": str(exc)},
         ) from exc
     try:
-        data = json.loads(text)
+        data = loads_strict(text)
     except json.JSONDecodeError as exc:
         raise EngineError(
             "E_BASELINE_INVALID_JSON",
@@ -68,6 +69,12 @@ def _read_cache_json(cache_path: Path) -> tuple[bytes, dict[str, Any]]:
                 "column": exc.colno,
                 "reason": exc.msg,
             },
+        ) from exc
+    except StrictJSONError as exc:
+        raise EngineError(
+            "E_BASELINE_INVALID_JSON",
+            f"cache is not valid JSON: {exc}",
+            details={"path": str(cache_path), "reason": str(exc)},
         ) from exc
     if not isinstance(data, dict):
         raise EngineError(

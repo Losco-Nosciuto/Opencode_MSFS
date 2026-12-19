@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from .errors import ConfigError
+from .jsonutil import StrictJSONError, loads_strict
 
 MILESTONE = "M1"
 CONFIG_VERSION = 1
@@ -436,7 +437,7 @@ def load_config(
                 details={"path": str(source_path)},
             ) from exc
         try:
-            loaded = json.loads(text)
+            loaded = loads_strict(text)
         except json.JSONDecodeError as exc:
             raise ConfigError(
                 "E_CONFIG_INVALID_JSON",
@@ -444,6 +445,14 @@ def load_config(
                 field="config",
                 reason=exc.msg,
                 details={"path": str(source_path), "line": exc.lineno, "column": exc.colno},
+            ) from exc
+        except StrictJSONError as exc:
+            raise ConfigError(
+                "E_CONFIG_INVALID_JSON",
+                f"invalid configuration JSON: {exc}",
+                field="config",
+                reason=str(exc),
+                details={"path": str(source_path)},
             ) from exc
         if not isinstance(loaded, dict):
             raise ConfigError(

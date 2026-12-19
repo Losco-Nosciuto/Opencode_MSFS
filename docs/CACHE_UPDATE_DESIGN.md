@@ -90,6 +90,8 @@ Regole: operazioni sullo stesso campo/entry sono rifiutate se non composte espli
 
 `related.remove`, `crossReference.remove`, riparazioni relazionali e cancellazioni di entry non sono operazioni automatiche v1: eventuali rimedi richiedono una decisione aperta esplicita (§9). Le righe `editionTrail` sono inserite dall'utility in testa all'array esistente; il Writer non scrive mai il blocco JSON.
 
+**Chiarimento M2 (review esterna):** per `entry.merge`, eventuali decisioni semantiche sulla categoria di destinazione spettano al Writer; il motore può derivare la destinazione soltanto quando questa è determinabile senza ambiguità.
+
 ## 3. Esempi rappresentativi
 
 Gli esempi sono illustrativi, non fatti MSFS. Omettono i campi generati dall'utility; i payload completi saranno definiti da uno schema validabile solo dopo la review.

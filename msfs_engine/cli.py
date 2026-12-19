@@ -7,17 +7,20 @@ JSON error envelope to stderr on failure. M1 commands are read-only.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
 from typing import Any
 
-from . import __version__
+from . import __version__, schema
 from .baseline import compute_manifest, verify_manifest
 from .config import EngineConfig, load_config
 from .diagnostics import engine_info, module_status
 from .errors import EngineError
+from .jsonutil import StrictJSONError, loads_strict
 from .receipts import dumps, success_receipt
+from . import validation
 
 
 class _ArgumentParser(argparse.ArgumentParser):
@@ -122,6 +125,134 @@ def _cmd_baseline_verify(args: argparse.Namespace) -> dict[str, Any]:
     )
 
 
+def _read_json_source(raw: str, *, label: str) -> Any:
+    if raw == "-":
+        text = sys.stdin.read()
+        source = "stdin"
+    else:
+        path = _resolve_arg_path(raw)
+        try:
+            text = path.read_text(encoding="utf-8-sig")
+        except FileNotFoundError as exc:
+            raise EngineError(
+                "E_CLI_FILE_NOT_FOUND",
+                f"{label} file not found: {path}",
+                details={"path": str(path)},
+                exit_code=2,
+            ) from exc
+        except OSError as exc:
+            raise EngineError(
+                "E_CLI_FILE_READ",
+                f"cannot read {label} file: {exc}",
+                details={"path": str(path), "reason": str(exc)},
+                exit_code=2,
+            ) from exc
+        source = str(path)
+    try:
+        return loads_strict(text)
+    except json.JSONDecodeError as exc:
+        raise EngineError(
+            "E_CLI_INVALID_JSON",
+            f"{label} is not valid JSON: {exc.msg}",
+            details={"source": source, "line": exc.lineno, "column": exc.colno},
+            exit_code=2,
+        ) from exc
+    except StrictJSONError as exc:
+        raise EngineError(
+            "E_CLI_INVALID_JSON",
+            f"{label} is not valid JSON: {exc}",
+            details={"source": source, "reason": str(exc)},
+            exit_code=2,
+        ) from exc
+
+
+def _cmd_schema_summary(args: argparse.Namespace) -> dict[str, Any]:
+    summary = schema.schema_summary(args.guide)
+    return success_receipt(command="schema_summary", schema=summary)
+
+
+def _cmd_validate_cache(args: argparse.Namespace) -> dict[str, Any]:
+    if args.file:
+        cache_path = _resolve_arg_path(args.file)
+    else:
+        config = load_config(args.config)
+        cache_path = config.paths.cache
+    report = validation.validate_cache_file(
+        cache_path,
+        guide_path=args.guide,
+        legacy_registry_path=args.legacy_registry,
+    )
+    if not report["ok"]:
+        raise EngineError(
+            "E_CACHE_INVALID",
+            "cache validation failed",
+            details={"report": report},
+            exit_code=1,
+        )
+    return success_receipt(command="validate_cache", report=report)
+
+
+def _cmd_validate_payload(args: argparse.Namespace) -> dict[str, Any]:
+    payload = _read_json_source(args.file, label="payload")
+    report = schema.validate_payload(
+        payload,
+        args.contract,
+        mode=args.mode,
+        guide=args.guide,
+    )
+    if not report["ok"]:
+        raise EngineError(
+            "E_PAYLOAD_INVALID",
+            "payload validation failed",
+            details={"report": report},
+            exit_code=1,
+        )
+    return success_receipt(command="validate_payload", report=report)
+
+
+def _cmd_validate_preconditions(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    cache_path = _resolve_arg_path(args.cache) if args.cache else config.paths.cache
+    try:
+        cache_data = loads_strict(cache_path.read_text(encoding="utf-8-sig"))
+    except FileNotFoundError as exc:
+        raise EngineError(
+            "E_CLI_FILE_NOT_FOUND",
+            f"cache file not found: {cache_path}",
+            details={"path": str(cache_path)},
+            exit_code=2,
+        ) from exc
+    except json.JSONDecodeError as exc:
+        raise EngineError(
+            "E_CLI_INVALID_JSON",
+            f"cache is not valid JSON: {exc.msg}",
+            details={"path": str(cache_path), "line": exc.lineno, "column": exc.colno},
+            exit_code=2,
+        ) from exc
+    except StrictJSONError as exc:
+        raise EngineError(
+            "E_CLI_INVALID_JSON",
+            f"cache is not valid JSON: {exc}",
+            details={"path": str(cache_path), "reason": str(exc)},
+            exit_code=2,
+        ) from exc
+    payload = _read_json_source(args.payload, label="payload")
+    report = validation.validate_change_preconditions(
+        cache_data,
+        payload,
+        guide=args.guide,
+        legacy_registry=args.legacy_registry,
+    )
+    if not report["ok"]:
+        raise EngineError(
+            "E_PRECONDITIONS_FAILED",
+            "change preconditions failed",
+            details={"report": report},
+            exit_code=1,
+        )
+    return success_receipt(command="validate_preconditions", report=report)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = _ArgumentParser(
         prog="msfs_engine",
@@ -161,6 +292,44 @@ def build_parser() -> argparse.ArgumentParser:
     verify_parser.add_argument("--cache", metavar="PATH", help="override cache path")
     verify_parser.add_argument("--manifest", metavar="PATH", required=True, help="frozen manifest JSON")
     verify_parser.set_defaults(handler=_cmd_baseline_verify)
+
+    schema_parser = subparsers.add_parser("schema", help="schema and contract summary")
+    schema_sub = schema_parser.add_subparsers(dest="schema_command", required=True)
+    schema_summary_parser = schema_sub.add_parser("summary", help="emit guide-derived schema summary")
+    schema_summary_parser.add_argument("--guide", metavar="PATH", help="guide JSON path")
+    schema_summary_parser.set_defaults(handler=_cmd_schema_summary)
+
+    validate_parser = subparsers.add_parser("validate", help="read-only validation commands")
+    validate_sub = validate_parser.add_subparsers(dest="validate_command", required=True)
+
+    cache_parser = validate_sub.add_parser("cache", help="validate cache structure and references")
+    _add_config_option(cache_parser, suppress_default=True)
+    cache_parser.add_argument("--file", metavar="PATH", help="cache file (default: configured cache)")
+    cache_parser.add_argument("--guide", metavar="PATH", help="guide JSON path")
+    cache_parser.add_argument("--legacy-registry", metavar="PATH", help="legacy exception registry JSON")
+    cache_parser.set_defaults(handler=_cmd_validate_cache)
+
+    payload_parser = validate_sub.add_parser("payload", help="validate a draft/envelope/receipt payload")
+    payload_parser.add_argument("--contract", metavar="NAME", help="contract name (default: payload field)")
+    payload_parser.add_argument(
+        "--mode",
+        choices=("auto", "draft", "envelope", "receipt"),
+        default="auto",
+        help="validation mode (default: auto)",
+    )
+    payload_parser.add_argument("--file", metavar="PATH", default="-", help="JSON file or '-' for stdin")
+    payload_parser.add_argument("--guide", metavar="PATH", help="guide JSON path")
+    payload_parser.set_defaults(handler=_cmd_validate_payload)
+
+    preconditions_parser = validate_sub.add_parser(
+        "preconditions", help="validate change-set/structural preconditions against a cache snapshot"
+    )
+    _add_config_option(preconditions_parser, suppress_default=True)
+    preconditions_parser.add_argument("--cache", metavar="PATH", help="cache file (default: configured cache)")
+    preconditions_parser.add_argument("--payload", metavar="PATH", required=True, help="payload JSON file or '-'")
+    preconditions_parser.add_argument("--guide", metavar="PATH", help="guide JSON path")
+    preconditions_parser.add_argument("--legacy-registry", metavar="PATH", help="legacy exception registry JSON")
+    preconditions_parser.set_defaults(handler=_cmd_validate_preconditions)
 
     return parser
 

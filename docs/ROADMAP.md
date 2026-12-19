@@ -74,6 +74,8 @@ flowchart LR
 
 ### M2 — Contratti strutturati, validazione estesa e accuratezza dei payload
 
+**Stato M2: implementato su Linux, in attesa di review — verifica Windows reale UNVERIFIED** (verifiche residue: riesecuzione della suite su Windows reale; comando `python3 -B -m unittest discover -s tests -v`). Contratti in `msfs_engine/schema.py`, validatore esteso/precondizioni in `msfs_engine/validation.py`, registro legacy in `msfs_engine/data/legacy_registry.json`; test in `tests/test_schema_contracts.py` e `tests/test_extended_validation.py`.
+
 - **Obiettivo**: rendere espliciti e validabili i contratti di draft/envelope e payload di CP03.01/CP03.02, correggendo le lacune del validatore (D4) e recependo le regole di ipotesi/workaround senza cambiare il formato cache.
 - **Dipendenze**: M1.
 - **Deliverable**:

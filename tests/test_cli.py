@@ -10,6 +10,7 @@ from _support import (
     BASELINE_CACHE,
     BASELINE_MANIFEST,
     OPERATIONAL_CACHE,
+    REPO_ROOT,
     load_json,
     run_cli,
     sha256_file,
@@ -108,6 +109,149 @@ class CliTests(unittest.TestCase):
                 json.loads(missing_result.stderr)["error"]["code"],
                 "E_BASELINE_MANIFEST_READ",
             )
+
+    def test_default_config_resolves_cache_from_another_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            result = run_cli("config", "check", cwd=Path(tmp))
+            self.assertEqual(result.returncode, 0, msg=result.stderr)
+            payload = json.loads(result.stdout)
+            self.assertTrue(payload["ok"])
+            self.assertEqual(payload["config"]["paths"]["cache"], str(OPERATIONAL_CACHE))
+            self.assertEqual(payload["config"]["base_dir"], str(REPO_ROOT.resolve()))
+
+    def test_m2_cli_schema_and_validation_commands(self) -> None:
+        summary = run_cli("schema", "summary")
+        self.assertEqual(summary.returncode, 0, msg=summary.stderr)
+        summary_payload = json.loads(summary.stdout)
+        self.assertTrue(summary_payload["ok"])
+        self.assertIn("contracts", summary_payload["schema"])
+        self.assertEqual(summary_payload["schema"]["guide"]["format_version"], 2)
+
+        cache = run_cli("validate", "cache", "--file", str(BASELINE_CACHE))
+        self.assertEqual(cache.returncode, 0, msg=cache.stderr)
+        cache_payload = json.loads(cache.stdout)
+        self.assertTrue(cache_payload["ok"])
+        self.assertTrue(cache_payload["report"]["ok"])
+        self.assertEqual(cache_payload["report"]["counts"]["entries"], 65)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            mutated = Path(tmp) / "bad-cache.json"
+            data = load_json(BASELINE_CACHE)
+            data["editionTrail"] = None
+            mutated.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            failed_cache = run_cli("validate", "cache", "--file", str(mutated))
+            self.assertEqual(failed_cache.returncode, 1)
+            self.assertEqual(failed_cache.stdout, "")
+            error_payload = json.loads(failed_cache.stderr)
+            self.assertEqual(error_payload["error"]["code"], "E_CACHE_INVALID")
+            report = error_payload["error"]["details"]["report"]
+            self.assertIn("E_SCHEMA_TYPE", {e["code"] for e in report["errors"]})
+
+            draft_path = Path(tmp) / "draft.json"
+            draft = {
+                "contract": "research-request",
+                "draftVersion": 1,
+                "question": "Synthetic question?",
+                "scope": "scope",
+                "requestContract": "C",
+            }
+            write_json(draft_path, draft)
+            payload_ok = run_cli("validate", "payload", "--contract", "research-request", "--file", str(draft_path))
+            self.assertEqual(payload_ok.returncode, 0, msg=payload_ok.stderr)
+            self.assertTrue(json.loads(payload_ok.stdout)["ok"])
+            payload_bad = run_cli(
+                "validate",
+                "payload",
+                "--contract",
+                "research-request",
+                "--file",
+                "-",
+                input_text=json.dumps({"contract": "research-request"}),
+            )
+            self.assertEqual(payload_bad.returncode, 1)
+            self.assertEqual(json.loads(payload_bad.stderr)["error"]["code"], "E_PAYLOAD_INVALID")
+            payload_json_error = run_cli(
+                "validate",
+                "payload",
+                "--contract",
+                "research-request",
+                "--file",
+                "-",
+                input_text="{bad",
+            )
+            self.assertEqual(payload_json_error.returncode, 2)
+            self.assertEqual(json.loads(payload_json_error.stderr)["error"]["code"], "E_CLI_INVALID_JSON")
+            duplicate_json = run_cli(
+                "validate",
+                "payload",
+                "--contract",
+                "research-request",
+                "--file",
+                "-",
+                input_text='{"contract": "research-request", "draftVersion": 1, "question": "q", "scope": "s", "requestContract": "C", "question": "q2"}',
+            )
+            self.assertEqual(duplicate_json.returncode, 2)
+            self.assertEqual(json.loads(duplicate_json.stderr)["error"]["code"], "E_CLI_INVALID_JSON")
+            nan_json = run_cli(
+                "validate",
+                "payload",
+                "--contract",
+                "research-request",
+                "--file",
+                "-",
+                input_text='{"contract": "research-request", "draftVersion": 1, "question": "q", "scope": "s", "requestContract": "C", "extra": NaN}',
+            )
+            self.assertEqual(nan_json.returncode, 2)
+            self.assertEqual(json.loads(nan_json.stderr)["error"]["code"], "E_CLI_INVALID_JSON")
+
+            cache_snapshot_path = Path(tmp) / "cache.json"
+            cache_snapshot_path.write_bytes(BASELINE_CACHE.read_bytes())
+            change = {
+                "contract": "change-set",
+                "draftVersion": 1,
+                "sourceContracts": ["C"],
+                "viewRef": "view_cli_001",
+                "date": "2026-12-19",
+                "editionTrail": [{"date": "2026-12-19", "summary": "CLI test."}],
+                "operations": [
+                    {
+                        "type": "entry.insert",
+                        "category": "Scenery Objects",
+                        "entry": {
+                            "title": "M2 CLI synthetic entry",
+                            "kind": "entry",
+                            "claim": "Synthetic claim.",
+                            "status": "`inferred`",
+                            "statusValues": ["inferred"],
+                            "confidence": None,
+                            "sources": ["local SDK"],
+                            "user": None,
+                            "added": "2026-12-19",
+                            "updated": None,
+                            "resolved": None,
+                            "supersedes": [],
+                            "related": [],
+                            "tags": [],
+                            "_notes": None,
+                        },
+                    }
+                ],
+                "decisions": [{"operation": "entry.insert", "reason": "CLI test."}],
+                "authorityRef": [],
+                "approvalRef": [],
+            }
+            change_path = Path(tmp) / "change.json"
+            write_json(change_path, change)
+            pre = run_cli(
+                "validate",
+                "preconditions",
+                "--cache",
+                str(cache_snapshot_path),
+                "--payload",
+                str(change_path),
+            )
+            self.assertEqual(pre.returncode, 0, msg=pre.stderr)
+            self.assertTrue(json.loads(pre.stdout)["report"]["ok"])
 
     def test_cli_argument_errors_are_structured(self) -> None:
         result = run_cli("does-not-exist")

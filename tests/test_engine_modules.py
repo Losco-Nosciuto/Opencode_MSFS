@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 import msfs_engine
-from msfs_engine import schema, views, patch, journal, validation, staging, batch, diagnostics, ids
+from msfs_engine import views, patch, journal, staging, batch, diagnostics, ids
 from msfs_engine.errors import EngineError
 
 from _support import REPO_ROOT, run_cli
@@ -48,8 +48,6 @@ class EngineModuleTests(unittest.TestCase):
             absent_journal = Path(tmp) / "not-created"
             journal_handle = journal.TransactionJournal(absent_journal)
             calls = [
-                (schema.validate_payload, (), {"milestone": "M2"}),
-                (schema.schema_summary, (), {"milestone": "M2"}),
                 (views.build_cache_view, (), {"milestone": "M3"}),
                 (views.cache_lookup, (), {"milestone": "M3"}),
                 (views.get_entry, (), {"milestone": "M3"}),
@@ -57,7 +55,6 @@ class EngineModuleTests(unittest.TestCase):
                 (patch.apply_patch, (), {"milestone": "M4"}),
                 (journal_handle.begin, (), {"milestone": "M4"}),
                 (journal_handle.recover, (), {"milestone": "M4"}),
-                (validation.validate_document, (), {"milestone": "M2"}),
                 (staging.prepare_staging, (), {"milestone": "M4"}),
                 (staging.cleanup_staging, (), {"milestone": "M4"}),
                 (batch.plan_batch, (), {"milestone": "M4"}),

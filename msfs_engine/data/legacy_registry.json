@@ -1,0 +1,103 @@
+{
+  "registry_version": 1,
+  "description": "Frozen baseline legacy exception fingerprints for validation grandfathering. Transactional retirement persistence belongs to M4; this file is read-only.",
+  "legacy_confidence": [
+    {
+      "entry_id": "019eec22-ec04-5b52-b5b5-10e9ea2c722e",
+      "field": "confidence",
+      "value": "medium"
+    }
+  ],
+  "legacy_uuids": [
+    {
+      "id": "f4f0310c-1c8f-5465-ab77-d17ad5b085c9",
+      "title": "Scenery SimObjects read only global-scope variables — never the user aircraft's A: state",
+      "canonical_uuid": "d935b903-ab15-5e8d-ba35-88b946c92d2a"
+    },
+    {
+      "id": "53c5d037-1e0e-534c-b4aa-3b26dbc89a65",
+      "title": "Pattern A — Scenario proximity trigger (reacts to the user by design)",
+      "canonical_uuid": "6a299f6c-2f24-5815-8368-de01a551bce8"
+    },
+    {
+      "id": "b2e0c233-2e22-50f3-a59e-998a9af58963",
+      "title": "Scenery animation scope — scenery objects CAN animate: Standard `<Animation type=\"Standard\" typeParam=\"AutoPlay\">` plays on render on plain scenery objects (lighthouse mirror, bone/armature glTF); sim-reactive animation (wind → windsock, aircraft → jetway) is the Scenery SimObj path (category=StaticObject, DistanceToNotAnimate)",
+      "canonical_uuid": "fa3b2927-5430-5ce4-b83d-ef46de7a5073"
+    },
+    {
+      "id": "40ee0d17-5246-5cd7-ab7c-de9cf89f727c",
+      "title": "Random looping-animation selection — `<AnimGraph>` `<BlendTreeState doBlend=\"FALSE\">` weighted-random next clip per loop end; `typeParam=\"AutoPlay,Random\"` for autoplay + random start frame",
+      "canonical_uuid": "49be179c-d382-5956-bc68-eea24c904ccb"
+    },
+    {
+      "id": "86dc37c8-b3f3-5fe7-8d51-8ae37fc3da48",
+      "title": "MSFS 2024 rain on materials: `Receive Rain` opt-in — Windshield / Clearcoat only (standard and glass stay dry)",
+      "canonical_uuid": "8a8bd9c6-4f88-5fb2-97c6-c10d83356e38"
+    },
+    {
+      "id": "f3e6ab2f-a7c6-5b98-9417-f392fa336544",
+      "title": "Renaming an exported glTF breaks the build — internal `.bin` buffer reference keeps the old name (`tinygltf: File not found`); re-point the JSON URI or export with final names",
+      "canonical_uuid": "7ed138cb-6509-5f35-b001-13965ca2cd03"
+    },
+    {
+      "id": "1c2e86e0-5749-5b0e-9dc8-1a80ffd6306b",
+      "title": "Bake texture→vertex color for LOD testing — UVs must match (decimate-friendly); one-click Shader Editor bake; author-revived tool → Blender 4.5",
+      "canonical_uuid": "6f3f5122-b5c9-5a74-96c5-1fdcbb7946ad"
+    },
+    {
+      "id": "445b0381-ae8e-5fbd-8bf1-6a4e42dd0685",
+      "title": "Substance Painter bake artifacts — `Average Normal` flag (Normal Tangent baker, default ON) breaks AO / curvature / thickness",
+      "canonical_uuid": "5db88beb-a603-5e83-854d-a0676f475b51"
+    },
+    {
+      "id": "223275a8-3213-5302-b3db-2ec156b18e8c",
+      "title": "2020→2024 project conversion — 2024 compiler hang at `Generating Package Information` (no error) / editor CTD; practice: port from 2020, don't convert",
+      "canonical_uuid": "c5b41498-9eb4-5eac-b45a-bcad84ddc5fb"
+    },
+    {
+      "id": "85f14d73-1032-595f-8a9c-53d4e22a8bdd",
+      "title": "BlendTreeState first clip on state entry / first render — random draw or first-listed? (docs define weighted random only for picks after an animation ENDS)",
+      "canonical_uuid": "e46a427c-e9a0-5441-8269-37a5db5aae50"
+    }
+  ],
+  "legacy_cross_reference_titles": [
+    {
+      "category_number": 3,
+      "entry_id": "d20e0905-9d93-56ba-a0af-a8311bf31b89",
+      "stored_title": "Multiplayer Near/Far SimVar propagation — aircraft ↔ aircraft only",
+      "home_title": "Multiplayer Near/Far SimVar propagation — aircraft ↔ aircraft only (RESOLVED 2026-09-20)"
+    }
+  ],
+  "legacy_related_empty_notes": [
+    {
+      "entry_id": "b9748d81-6a57-538b-9162-2c2a4950de0f",
+      "related_index": 0,
+      "target_entry_id": "d20e0905-9d93-56ba-a0af-a8311bf31b89",
+      "note": ""
+    },
+    {
+      "entry_id": "019eec22-ec04-5b52-b5b5-10e9ea2c722e",
+      "related_index": 0,
+      "target_entry_id": "5795f656-5908-5987-93f8-c1715bbc80c7",
+      "note": ""
+    },
+    {
+      "entry_id": "22dfbc83-3dd0-5795-8f22-a6e9fd240a68",
+      "related_index": 0,
+      "target_entry_id": "5c37f0c6-4abc-5164-bb98-2af77ecfcfef",
+      "note": ""
+    },
+    {
+      "entry_id": "d6fe89a0-3038-5a0a-b6d4-d7ea90f81030",
+      "related_index": 0,
+      "target_entry_id": "32fab0dd-8105-536b-b3d9-c0ddb63cd71d",
+      "note": ""
+    },
+    {
+      "entry_id": "85f14d73-1032-595f-8a9c-53d4e22a8bdd",
+      "related_index": 0,
+      "target_entry_id": "40ee0d17-5246-5cd7-ab7c-de9cf89f727c",
+      "note": ""
+    }
+  ]
+}

@@ -197,6 +197,9 @@ class ConfigTests(unittest.TestCase):
                 return caught.exception
 
             check("E_CONFIG_INVALID_JSON", raw="{bad")
+            check("E_CONFIG_INVALID_JSON", raw='{"paths": {"cache": "a"}, "paths": {"cache": "b"}}')
+            check("E_CONFIG_INVALID_JSON", raw='{"runtime": {"lock_timeout_seconds": NaN}}')
+            check("E_CONFIG_INVALID_JSON", raw='{"runtime": {"lock_timeout_seconds": Infinity}}')
             check("E_CONFIG_INVALID_ROOT", raw="[]")
             check("E_CONFIG_UNKNOWN_KEY", {"model": "forbidden"}, field="model")
             check("E_CONFIG_UNKNOWN_KEY", {"paths": {"bogus": "x"}}, field="paths.bogus")
