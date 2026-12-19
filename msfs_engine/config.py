@@ -60,7 +60,9 @@ DEFAULT_SDK: dict[str, Any] = {
     "root": None,
     "wine_prefix": None,
     "documentation": "Documentation",
+    "documentation_root": None,
     "samples": "Samples",
+    "samples_root": None,
     "version_file": "version.txt",
     "documentation_version_file": "version.txt",
     "release_notes_url": "https://docs.flightsimulator.com/msfs2024/retail/introduction/sdk-release-notes/",
@@ -115,7 +117,9 @@ class SdkConfig:
     root_spec: str | None
     wine_prefix_spec: str | None
     documentation_spec: str
+    documentation_root_spec: str | None
     samples_spec: str
+    samples_root_spec: str | None
     version_file_spec: str
     documentation_version_file_spec: str
     release_notes_url: str
@@ -127,7 +131,9 @@ class SdkConfig:
             "root": str(self.root) if self.root is not None else None,
             "wine_prefix": str(self.wine_prefix) if self.wine_prefix is not None else None,
             "documentation": str(self.documentation) if self.documentation is not None else None,
+            "documentation_root": self.documentation_root_spec,
             "samples": str(self.samples) if self.samples is not None else None,
+            "samples_root": self.samples_root_spec,
             "version_file": str(self.version_file) if self.version_file is not None else None,
             "documentation_version_file": (
                 str(self.documentation_version_file)
@@ -141,7 +147,9 @@ class SdkConfig:
                 "root": self.root_spec,
                 "wine_prefix": self.wine_prefix_spec,
                 "documentation": self.documentation_spec,
+                "documentation_root": self.documentation_root_spec,
                 "samples": self.samples_spec,
+                "samples_root": self.samples_root_spec,
                 "version_file": self.version_file_spec,
                 "documentation_version_file": self.documentation_version_file_spec,
             },
@@ -411,6 +419,59 @@ def _resolve_sdk_root(
     return resolved, raw_root
 
 
+def _resolve_sdk_resource_root(
+    raw_value: Any,
+    field: str,
+    wine_prefix: Path | None,
+    base_dir: Path,
+    *,
+    platform_name: str | None = None,
+) -> tuple[Path | None, str | None]:
+    """Resolve an optional separate Documentation/Samples root.
+
+    Native paths are resolved against the configuration base directory. A
+    Windows drive path maps through a configured Wine/Proton prefix on POSIX
+    (same drive mapping as ``sdk.root``); on native Windows it resolves
+    directly. A configured override replaces only that resource root, keeping
+    the relative ``documentation``/``samples`` spec inside it.
+    """
+    if raw_value is None:
+        return None, None
+    if not isinstance(raw_value, str):
+        raise _invalid_type(field, "string or null")
+    if not raw_value.strip():
+        raise _invalid_value(field, "path must not be empty")
+    platform_name = platform_name or os.name
+    if _WINDOWS_DRIVE_RE.match(raw_value):
+        if platform_name == "nt":
+            try:
+                return Path(raw_value).resolve(strict=False), raw_value
+            except (OSError, ValueError) as exc:
+                raise ConfigError(
+                    "E_CONFIG_INVALID_PATH",
+                    f"cannot resolve {field}: {exc}",
+                    field=field,
+                    reason=str(exc),
+                ) from exc
+        if wine_prefix is None:
+            raise ConfigError(
+                "E_CONFIG_SDK_PREFIX_REQUIRED",
+                f"{field} is a Windows drive path and requires sdk.wine_prefix on this platform",
+                field=field,
+                reason="Wine/Proton prefix missing",
+            )
+        drive, parts = _split_windows_drive_path(raw_value, field)
+        if drive == "c":
+            mapped = wine_prefix / "drive_c"
+        else:
+            mapped = wine_prefix / "dosdevices" / f"{drive}:"
+        for part in parts:
+            mapped = mapped / part
+        return mapped, raw_value
+    resolved = _resolve_native_path(raw_value, field, base_dir)
+    return resolved, raw_value
+
+
 def _validate_runtime(section: dict[str, Any]) -> RuntimeConfig:
     timeout = section["lock_timeout_seconds"]
     if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
@@ -616,6 +677,18 @@ def load_config(
     root_path, root_spec = _resolve_sdk_root(raw_root, wine_prefix_path, resolved_base)
     documentation_spec = _validate_relative_spec(sdk_section["documentation"], "sdk.documentation")
     samples_spec = _validate_relative_spec(sdk_section["samples"], "sdk.samples")
+    documentation_override_path, documentation_root_spec = _resolve_sdk_resource_root(
+        sdk_section["documentation_root"],
+        "sdk.documentation_root",
+        wine_prefix_path,
+        resolved_base,
+    )
+    samples_override_path, samples_root_spec = _resolve_sdk_resource_root(
+        sdk_section["samples_root"],
+        "sdk.samples_root",
+        wine_prefix_path,
+        resolved_base,
+    )
     version_file_spec = _validate_relative_spec(sdk_section["version_file"], "sdk.version_file")
     doc_version_spec = _validate_relative_spec(
         sdk_section["documentation_version_file"], "sdk.documentation_version_file"
@@ -640,9 +713,16 @@ def load_config(
         documentation_path = root_resolved.joinpath(*documentation_spec.split("/"))
         samples_path = root_resolved.joinpath(*samples_spec.split("/"))
         version_file_path = root_resolved.joinpath(*version_file_spec.split("/"))
+    else:
+        documentation_path = samples_path = version_file_path = None
+    if documentation_override_path is not None:
+        documentation_path = documentation_override_path
+    if samples_override_path is not None:
+        samples_path = samples_override_path
+    if documentation_path is not None:
         documentation_version_path = documentation_path.joinpath(*doc_version_spec.split("/"))
     else:
-        documentation_path = samples_path = version_file_path = documentation_version_path = None
+        documentation_version_path = None
     sdk_config = SdkConfig(
         root=root_path,
         documentation=documentation_path,
@@ -653,7 +733,9 @@ def load_config(
         root_spec=root_spec,
         wine_prefix_spec=raw_wine_prefix,
         documentation_spec=documentation_spec,
+        documentation_root_spec=documentation_root_spec,
         samples_spec=samples_spec,
+        samples_root_spec=samples_root_spec,
         version_file_spec=version_file_spec,
         documentation_version_file_spec=doc_version_spec,
         release_notes_url=release_notes_url.strip(),

@@ -2,18 +2,23 @@ import { Plugin } from "@opencode/plugin"
 import {
   executeTool,
   handleHookEvent,
+  loadInstalledRuntime,
   loadManifest,
-  resolveEngineRoot,
-  resolvePython,
   toolSpecByName,
 } from "./runtime.mjs"
 
 export default Plugin.define({
   id: "msfs-cache",
   async setup(ctx: any) {
-    const engineRoot = resolveEngineRoot(import.meta.url, process.env)
-    const python = resolvePython(process.env)
-    const runtimeEnv = { ...process.env }
+    const installed = loadInstalledRuntime(import.meta.url, process.env)
+    const engineRoot = installed.engineRoot
+    const python = installed.python
+    const runtimeEnv = {
+      ...process.env,
+      MSFS_ENGINE_ROOT: engineRoot,
+      MSFS_ENGINE_PYTHON: python,
+    }
+    if (installed.configPath) runtimeEnv.MSFS_ENGINE_CONFIG = installed.configPath
     const manifest = await loadManifest({ engineRoot, python, env: runtimeEnv })
 
     await ctx.tool.hook("execute.before", (event: any) => {

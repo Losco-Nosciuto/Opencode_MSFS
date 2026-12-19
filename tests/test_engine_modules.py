@@ -35,6 +35,7 @@ class EngineModuleTests(unittest.TestCase):
             "apply",
             "ledger",
             "tooling",
+            "installer",
             "batch",
             "diagnostics",
             "cli",
@@ -57,6 +58,7 @@ class EngineModuleTests(unittest.TestCase):
         self.assertEqual(status["authority"]["milestone"], "M4.01")
         self.assertEqual(status["ledger"]["milestone"], "M5")
         self.assertEqual(status["tooling"]["milestone"], "M5")
+        self.assertEqual(status["installer"]["milestone"], "M8")
         self.assertIsInstance(msfs_engine.__version__, str)
 
     def test_m4_read_only_diagnostics_do_not_create_state(self) -> None:

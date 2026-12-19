@@ -29,6 +29,7 @@ MODULE_NAMES = (
     "apply",
     "ledger",
     "tooling",
+    "installer",
     "batch",
     "diagnostics",
     "cli",

@@ -2,11 +2,13 @@
 
 # MSFS 2024 OpenCode Workspace
 
-OpenCode agents plus a distilled, verified **MSFS 2024 development knowledge cache** — built to serve both you and the aviation-dev community. The workspace ships six [OpenCode](https://opencode.ai) agents (updater, planner, the dump-pipeline sub-agents, and a parallel source-scout) and a growing reference cache, with install automation so a fresh machine is minutes away from running.
+OpenCode agents plus a distilled, verified **MSFS 2024 development knowledge cache** — built to serve both you and the aviation-dev community. The workspace ships the primary **OpenCode MSFS** orchestrator and six specialist subagents (cache updater, planner, dump triage, research, cache writer, source scout), a thin OpenCode V2 plugin over a deterministic Python engine, and a growing reference cache, with a cross-platform installer so a fresh machine is minutes away from running.
 
 - The knowledge cache: [`MSFS2024_informations.json`](MSFS2024_informations.json) (schema guide: [`utilities/MSFS2024_informations.guide.json`](utilities/MSFS2024_informations.guide.json); the old `.md` is history-only)
-- The six agents under [`custom agent/`](custom%20agent/): the cache maintainer [`msfs-cache-updater.md`](custom%20agent/msfs-cache-updater.md), the planner [`plan-msfs.md`](custom%20agent/plan-msfs.md), and four sub-agents — dump triage [`triage-dump.md`](custom%20agent/triage-dump.md), research [`MSFS-Research-SubAgent.md`](custom%20agent/MSFS-Research-SubAgent.md), cache writer [`MSFS-Cache-Writer-Subagent.md`](custom%20agent/MSFS-Cache-Writer-Subagent.md), and the parallel source-scout [`MSFS-Source-Scout.md`](custom%20agent/MSFS-Source-Scout.md)
-- The installer: [`utilities/install_agents.py`](utilities/install_agents.py)
+- The primary orchestrator: [`OpenCode MSFS.md`](custom%20agent/OpenCode%20MSFS.md)
+- Six specialist subagents under [`custom agent/`](custom%20agent/): cache maintainer [`msfs-cache-updater.md`](custom%20agent/msfs-cache-updater.md), planner [`plan-msfs.md`](custom%20agent/plan-msfs.md), dump triage [`triage-dump.md`](custom%20agent/triage-dump.md), research [`MSFS-Research-SubAgent.md`](custom%20agent/MSFS-Research-SubAgent.md), cache writer [`MSFS-Cache-Writer-Subagent.md`](custom%20agent/MSFS-Cache-Writer-Subagent.md), source scout [`MSFS-Source-Scout.md`](custom%20agent/MSFS-Source-Scout.md)
+- The installer CLI (inside the engine): `python -m msfs_engine install`; legacy-compatible wrapper: [`utilities/install_agents.py`](utilities/install_agents.py)
+- The thin V2 plugin: [`plugin/msfs-cache/`](plugin/msfs-cache/)
 - The DeClogger for Discord Chats (import and filter whole discord channels, **2024-only by default** — pre-`01/08/2024` removed): [`utilities/declog_chat.py`](utilities/declog_chat.py); manual 2020-recovery full-history variant: [`utilities/declogger_FS2020_manualonly.py`](utilities/declogger_FS2020_manualonly.py)
 - The cache integrity gate + id helper: [`utilities/validate_cache.py`](utilities/validate_cache.py), [`utilities/get_entry_id.py`](utilities/get_entry_id.py), and the ready-file viewer [`utilities/show_ready.py`](utilities/show_ready.py)
 ---
@@ -22,20 +24,33 @@ OpenCode agents plus a distilled, verified **MSFS 2024 development knowledge cac
 
 ## Installation
 
-**Prerequisites:** [OpenCode](https://opencode.ai/it/download) V2, and the [MSFS 2024 SDK](https://docs.flightsimulator.com/msfs2024) (default install location `C:\MSFS 2024 SDK`; pass `--sdk <path>` if yours differs) — the root must also hold its `Documentation` and `Samples` folders (same root: agents read SDK sources + local docs + real samples, preferring local docs over online when the versions match).
+**Prerequisites:** [OpenCode](https://opencode.ai) V2 CLI (on Linux the desktop launcher may be a separate executable from the actual `opencode-cli`), Python **3.10+**, and optionally the [MSFS 2024 SDK](https://docs.flightsimulator.com/msfs2024) (Core, local `Documentation` and `Samples`; separate paths and Wine/Proton prefixes are supported). The installer can configure SDK paths later or run partially without an SDK (cache-only/online paths remain available).
 
-**Quick path (recommended):** run the [installer](utilities/install_agents.py) — it copies the agents into your global OpenCode config, resolves the `{{REPO}}` and `{{SDK}}` placeholders to this checkout and your SDK, and backs up anything it overwrites:
+**Quick path (recommended, canonical CLI):** the installer validates the environment, previews changes, backs up every file it touches, installs the seven agents, plugin, central engine configuration and normative resources, and is idempotent:
 
 ```sh
-python utilities/install_agents.py --dry-run   # preview, writes nothing
-python utilities/install_agents.py             # or --yes to skip prompts
+python -m msfs_engine install --dry-run --sdk "/path/to/MSFS 2024 SDK"
+python -m msfs_engine install --yes --sdk "/path/to/MSFS 2024 SDK"
+python -m msfs_engine install --interactive   # simple text setup UI
+python -m msfs_engine install-health          # deterministic diagnostics (no LLM)
 ```
 
-**Manual path:** copy [`custom agent/*.md`](custom%20agent/) into `~/.config/opencode/agents/`, then replace the two placeholders `{{REPO}}` (your checkout path) and `{{SDK}}` (your SDK root). The repo itself contains no machine-specific paths. The full step-by-step guide is in [`INSTALL.md`](INSTALL.md).
+The legacy wrapper remains available and delegates to the same implementation:
 
-**Knowledge reference:** this repo's [`opencode.jsonc`](opencode.jsonc) wires the [`msfs2024-knowledge`](MSFS2024_informations.json) reference automatically via a relative path — no further setup needed after cloning.
+```sh
+python utilities/install_agents.py --dry-run
+python utilities/install_agents.py --yes --sdk "/path/to/MSFS 2024 SDK"
+```
 
-[▲ Back to top](#top)
+In standard mode the installer deploys a self-contained managed copy of the Python runtime and its required normative resources under `msfs-cache/runtime/`, so the installed agents/plugin no longer depend on the source checkout (the checkout can be moved or removed after installation). `--mode development` explicitly links the checkout for development. The installer keeps unrelated agents (for example Architect/Developer/Auditor), plugins, providers, MCP servers and JSONC comments intact. It never overwrites an existing user knowledge cache with the distributed one and preserves transactional cache state. The full guide — Windows/Linux paths, Wine/Proton, separate Documentation/Samples, migration from legacy installs, runtime updates/rollback, selective uninstall and the isolated TUI/Desktop verification procedure — is in [`INSTALL.md`](INSTALL.md).
+
+**Knowledge reference:** this repo's [`opencode.jsonc`](opencode.jsonc) wires the [`msfs2024-knowledge`](MSFS2024_informations.json) reference automatically via a relative path when you open the checkout; the installed central configuration points the engine/plugin to your user cache.
+
+---
+
+## What's the OpenCode MSFS Orchestrator in Short
+
+**[OpenCode MSFS](custom%20agent/OpenCode%20MSFS.md)** is the single primary entry point. It understands intent, chooses the shortest compatible route (direct answer, cache consultation, targeted research, planning, cache update, dump ingestion, implementation via delegated `general`, or a composite workflow), coordinates only necessary subagents, and returns a concise outcome. It never writes the cache or project and never duplicates specialist work. Cache-first hits answer directly; normal technical questions do not trigger cache updates unless you explicitly request one. The OpenCode model selected in the session is inherited by subagents — there is no hardcoded model/provider.
 
 ---
 

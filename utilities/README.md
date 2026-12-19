@@ -163,3 +163,17 @@ python split_extracts.py declogged.txt -o .cache_staging\extracts --dry-run    â
 The cache updater runs this in Fase 0 **instead of building extracts by hand**:
 extract files are shaping, not judgment, so no LLM context is spent slicing
 and nothing is pre-filtered (the dev-relevance filter is Fase 1 triage's job).
+
+## `install_agents.py`
+
+Legacy-compatible entry point for the M8 cross-platform installer. It is a thin
+wrapper over `msfs_engine.installer` and keeps the historic flags (`--repo`,
+`--agents-dir`, `--sdk`, `--yes`, `--dry-run`) while installing the full product
+(seven agents including `OpenCode MSFS`, V2 plugin, centralized engine config,
+user cache copy/preservation and optional SDK configuration). The canonical
+JSON CLI is `python -m msfs_engine install`; standard mode deploys a
+self-contained managed runtime copy and explicit `--mode development` links the
+checkout. Diagnostics are available through
+`python -m msfs_engine install-health`. See [`../INSTALL.md`](../INSTALL.md) for
+platform paths, Wine/Proton, migration, runtime update/rollback and selective
+uninstall.

@@ -5,12 +5,13 @@ import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { test } from "node:test"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { promisify } from "node:util"
 
 import {
   executeTool,
   handleHookEvent,
+  loadInstalledRuntime,
   loadManifest,
   resolveEngineRoot,
   resolvePython,
@@ -203,6 +204,48 @@ function structuralDraft(viewRef, title) {
     operations: [{ type: "category.add", title, afterCategory: "Scenery Objects", reserved: null }],
   }
 }
+
+test("installed plugin pointer supplies engine/config/python and environment overrides it", async () => {
+  const tmp = mkdtempSync(path.join(tmpdir(), "msfs-m8-pointer-"))
+  try {
+    const pluginDir = path.join(tmp, "plugins", "msfs-cache")
+    const engineRoot = path.join(tmp, "engine root ü")
+    const otherRoot = path.join(tmp, "other engine")
+    mkdirSync(path.join(engineRoot, "msfs_engine"), { recursive: true })
+    mkdirSync(path.join(otherRoot, "msfs_engine"), { recursive: true })
+    writeFileSync(path.join(engineRoot, "msfs_engine", "__init__.py"), "", "utf8")
+    writeFileSync(path.join(otherRoot, "msfs_engine", "__init__.py"), "", "utf8")
+    mkdirSync(pluginDir, { recursive: true })
+    const engineConfig = path.join(tmp, "engine config.json")
+    writeFileSync(engineConfig, "{}", "utf8")
+    writeFileSync(
+      path.join(pluginDir, "install.json"),
+      JSON.stringify({ engineRoot, engineConfig, python: "/custom/python" }),
+      "utf8",
+    )
+    const pluginUrl = pathToFileURL(path.join(pluginDir, "index.ts")).href
+    const resolved = loadInstalledRuntime(pluginUrl, {})
+    assert.equal(resolved.engineRoot, engineRoot)
+    assert.equal(resolved.configPath, engineConfig)
+    assert.equal(resolved.python, "/custom/python")
+    assert.equal(resolved.source, "install.json")
+    const overrideConfig = path.join(tmp, "override config.json")
+    writeFileSync(overrideConfig, "{}", "utf8")
+    const overridden = loadInstalledRuntime(pluginUrl, {
+      MSFS_ENGINE_ROOT: otherRoot,
+      MSFS_ENGINE_CONFIG: overrideConfig,
+      MSFS_ENGINE_PYTHON: "/override/python",
+    })
+    assert.equal(overridden.engineRoot, otherRoot)
+    assert.equal(overridden.configPath, overrideConfig)
+    assert.equal(overridden.python, "/override/python")
+    assert.equal(overridden.source, "environment")
+    writeFileSync(path.join(pluginDir, "install.json"), "{bad", "utf8")
+    assert.throws(() => loadInstalledRuntime(pluginUrl, {}), /E_PLUGIN_INSTALL_CONFIG/)
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
 
 test("manifest and permission profiles expose the complete single-source catalog", () => {
   assert.equal(MANIFEST.manifestVersion, 1)

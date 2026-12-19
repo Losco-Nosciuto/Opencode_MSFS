@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
-import { existsSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -9,6 +9,7 @@ export const MANIFEST_VERSION = 1
 export const DEFAULT_TIMEOUT_MS = 30000
 export const DEFAULT_SETUP_TIMEOUT_MS = 10000
 export const DEFAULT_LEDGER_TIMEOUT_MS = 5000
+export const INSTALL_POINTER_FILE = "install.json"
 
 export function resolveEngineRoot(pluginUrl = import.meta.url, env = process.env) {
   const configured = env?.MSFS_ENGINE_ROOT
@@ -33,6 +34,63 @@ export function resolvePython(env = process.env) {
   }
   return process.platform === "win32" ? "python" : "python3"
 }
+
+export function loadInstalledRuntime(pluginUrl = import.meta.url, env = process.env) {
+  const pluginDir = path.dirname(fileURLToPath(pluginUrl))
+  const pointerPath = path.join(pluginDir, INSTALL_POINTER_FILE)
+  let pointer = null
+  if (existsSync(pointerPath)) {
+    let parsed
+    try {
+      parsed = JSON.parse(readFileSync(pointerPath, "utf8"))
+    } catch (err) {
+      throw new Error(`E_PLUGIN_INSTALL_CONFIG: cannot read ${INSTALL_POINTER_FILE}: ${err?.message || String(err)}`)
+    }
+    if (
+      !parsed ||
+      typeof parsed !== "object" ||
+      typeof parsed.engineRoot !== "string" ||
+      !parsed.engineRoot.trim() ||
+      typeof parsed.engineConfig !== "string" ||
+      !parsed.engineConfig.trim() ||
+      typeof parsed.python !== "string" ||
+      !parsed.python.trim()
+    ) {
+      throw new Error(`E_PLUGIN_INSTALL_CONFIG: ${INSTALL_POINTER_FILE} requires engineRoot, engineConfig and python strings`)
+    }
+    pointer = parsed
+  }
+  const envRoot = typeof env?.MSFS_ENGINE_ROOT === "string" ? env.MSFS_ENGINE_ROOT.trim() : ""
+  const envPython = typeof env?.MSFS_ENGINE_PYTHON === "string" ? env.MSFS_ENGINE_PYTHON.trim() : ""
+  const envConfig = typeof env?.MSFS_ENGINE_CONFIG === "string" ? env.MSFS_ENGINE_CONFIG.trim() : ""
+  let engineRoot
+  if (envRoot) {
+    engineRoot = path.resolve(envRoot)
+    if (!existsSync(path.join(engineRoot, "msfs_engine", "__init__.py"))) {
+      throw new Error(`E_PLUGIN_ENGINE_ROOT: configured MSFS_ENGINE_ROOT has no msfs_engine package: ${engineRoot}`)
+    }
+  } else if (pointer) {
+    engineRoot = path.resolve(pointer.engineRoot)
+    if (!existsSync(path.join(engineRoot, "msfs_engine", "__init__.py"))) {
+      throw new Error(`E_PLUGIN_ENGINE_ROOT: installed engineRoot has no msfs_engine package: ${engineRoot}`)
+    }
+  } else {
+    engineRoot = resolveEngineRoot(pluginUrl, env)
+  }
+  const python = envPython || pointer?.python || resolvePython(env)
+  const configPath = envConfig || (pointer ? path.resolve(pointer.engineConfig) : null)
+  if (configPath && !existsSync(configPath)) {
+    throw new Error(`E_PLUGIN_INSTALL_CONFIG: configured engineConfig does not exist: ${configPath}`)
+  }
+  return {
+    engineRoot,
+    python,
+    configPath,
+    pointerPath: pointer ? pointerPath : null,
+    source: envRoot || envPython || envConfig ? "environment" : pointer ? "install.json" : "discovery",
+  }
+}
+
 
 export function timeoutFromEnv(env, name, fallbackMs) {
   const raw = env?.[name]

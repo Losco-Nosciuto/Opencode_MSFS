@@ -20,6 +20,7 @@ from . import (
     apply as apply_engine,
     approval,
     authority,
+    installer,
     journal,
     ledger,
     registry,
@@ -666,6 +667,64 @@ def _cmd_authority_get(args: argparse.Namespace) -> dict[str, Any]:
     return success_receipt(command="authority_get", result=record)
 
 
+def _installer_options_from_args(args: argparse.Namespace) -> installer.InstallOptions:
+    return installer.InstallOptions(
+        source_root=getattr(args, "source_root", None),
+        opencode_cli=getattr(args, "opencode_cli", None),
+        opencode_config_dir=getattr(args, "opencode_config_dir", None),
+        agents_dir=getattr(args, "agents_dir", None),
+        plugin_dir=getattr(args, "plugin_dir", None),
+        python=getattr(args, "python", None),
+        sdk_root=getattr(args, "sdk_root", None),
+        wine_prefix=getattr(args, "wine_prefix", None),
+        documentation_path=getattr(args, "documentation_path", None),
+        samples_path=getattr(args, "samples_path", None),
+        cache_path=getattr(args, "cache_path", None),
+        data_dir=getattr(args, "data_dir", None),
+        dry_run=bool(getattr(args, "dry_run", False)),
+        yes=bool(getattr(args, "yes", False)),
+        interactive=bool(getattr(args, "interactive", False)),
+        require_sdk=bool(getattr(args, "require_sdk", False)),
+        components=getattr(args, "components", None),
+        backup_id=getattr(args, "backup_id", None),
+        mode=getattr(args, "mode", "standard"),
+    )
+
+
+def _cmd_install(args: argparse.Namespace) -> dict[str, Any]:
+    options = _installer_options_from_args(args)
+    if options.interactive:
+        result = installer.interactive_install(options)
+    else:
+        result = installer.install(options)
+    return success_receipt(command="install", result=result)
+
+
+def _cmd_uninstall(args: argparse.Namespace) -> dict[str, Any]:
+    options = _installer_options_from_args(args)
+    result = installer.uninstall(options)
+    return success_receipt(command="uninstall", result=result)
+
+
+def _cmd_rollback(args: argparse.Namespace) -> dict[str, Any]:
+    options = _installer_options_from_args(args)
+    result = installer.rollback(options)
+    return success_receipt(command="rollback", result=result)
+
+
+def _cmd_install_health(args: argparse.Namespace) -> dict[str, Any]:
+    options = _installer_options_from_args(args)
+    report = installer.health_check(options)
+    if not report["ok"]:
+        raise EngineError(
+            "E_INSTALL_HEALTH",
+            "OpenCode MSFS installation health check failed",
+            details={"health": report},
+            exit_code=1,
+        )
+    return success_receipt(command="install_health", result=report)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = _ArgumentParser(
         prog="msfs_engine",
@@ -917,6 +976,64 @@ def build_parser() -> argparse.ArgumentParser:
     ledger_summary.add_argument("--events", action="store_true", help="include recent events")
     ledger_summary.add_argument("--limit", type=int, default=50, help="recent event limit (default 50)")
     ledger_summary.set_defaults(handler=_cmd_ledger_summary)
+
+
+    install_parser = subparsers.add_parser(
+        "install", help="install, update or migrate OpenCode MSFS (agents, plugin, config)"
+    )
+    install_parser.add_argument("--repo", dest="source_root", metavar="PATH", help="OpenCode MSFS source checkout")
+    install_parser.add_argument("--opencode-cli", metavar="PATH", help="effective OpenCode V2 CLI executable")
+    install_parser.add_argument("--opencode-config-dir", metavar="PATH", help="OpenCode global config directory")
+    install_parser.add_argument("--agents-dir", metavar="PATH", help="legacy override for the agents directory")
+    install_parser.add_argument("--plugin-dir", metavar="PATH", help="override plugin install directory")
+    install_parser.add_argument("--python", metavar="PATH", help="Python >= 3.10 interpreter for the engine")
+    install_parser.add_argument("--sdk", dest="sdk_root", metavar="PATH", help="MSFS SDK root (native or Windows path)")
+    install_parser.add_argument("--wine-prefix", metavar="PATH", help="Wine/Proton prefix for Windows SDK paths")
+    install_parser.add_argument("--docs", dest="documentation_path", metavar="PATH", help="separate local Documentation root")
+    install_parser.add_argument("--samples", dest="samples_path", metavar="PATH", help="separate Samples root")
+    install_parser.add_argument("--cache", dest="cache_path", metavar="PATH", help="existing or desired user cache path")
+    install_parser.add_argument("--data-dir", metavar="PATH", help="central user data directory")
+    install_parser.add_argument(
+        "--mode", choices=("standard", "development"), default="standard",
+        help="standard deploys a managed runtime copy; development links this source checkout",
+    )
+    install_parser.add_argument("--dry-run", action="store_true", help="preview actions without writing")
+    install_parser.add_argument("--yes", "--non-interactive", dest="yes", action="store_true", help="non-interactive mode")
+    install_parser.add_argument("--interactive", action="store_true", help="simple text UI for configuration")
+    install_parser.add_argument("--require-sdk", action="store_true", help="fail if no SDK root is configured/detected")
+    install_parser.set_defaults(handler=_cmd_install)
+
+    uninstall_parser = subparsers.add_parser(
+        "uninstall", help="selectively remove installed OpenCode MSFS components"
+    )
+    uninstall_parser.add_argument("--opencode-config-dir", metavar="PATH", help="OpenCode global config directory")
+    uninstall_parser.add_argument("--agents-dir", metavar="PATH", help="legacy override for the agents directory")
+    uninstall_parser.add_argument("--plugin-dir", metavar="PATH", help="override plugin install directory")
+    uninstall_parser.add_argument("--data-dir", metavar="PATH", help="central user data directory")
+    uninstall_parser.add_argument(
+        "--component", dest="components", action="append", choices=list(installer.ALLOWED_COMPONENTS),
+        help="component to remove (repeatable; default agents, plugin, config; data is explicit)",
+    )
+    uninstall_parser.add_argument("--mode", choices=("standard", "development"), default="standard", help=argparse.SUPPRESS)
+    uninstall_parser.add_argument("--dry-run", action="store_true", help="preview removals without writing")
+    uninstall_parser.set_defaults(handler=_cmd_uninstall)
+
+    rollback_parser = subparsers.add_parser(
+        "rollback", help="restore files from the latest committed install/uninstall transaction"
+    )
+    rollback_parser.add_argument("--opencode-config-dir", metavar="PATH", help="OpenCode global config directory")
+    rollback_parser.add_argument("--backup-id", metavar="ID", help="specific backup transaction id")
+    rollback_parser.add_argument("--dry-run", action="store_true", help="preview restored entries without writing")
+    rollback_parser.set_defaults(handler=_cmd_rollback)
+
+    health_parser_inst = subparsers.add_parser(
+        "install-health", help="run deterministic post-install health diagnostics (no LLM)"
+    )
+    health_parser_inst.add_argument("--opencode-config-dir", metavar="PATH", help="OpenCode global config directory")
+    health_parser_inst.add_argument("--agents-dir", metavar="PATH", help="legacy override for the agents directory")
+    health_parser_inst.add_argument("--plugin-dir", metavar="PATH", help="override plugin install directory")
+    health_parser_inst.add_argument("--data-dir", metavar="PATH", help="central user data directory")
+    health_parser_inst.set_defaults(handler=_cmd_install_health)
 
     return parser
 
