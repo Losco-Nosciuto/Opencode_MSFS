@@ -1,7 +1,8 @@
-"""Canonical CLI for the MSFS engine (M1 foundation commands).
+"""Canonical CLI for the MSFS engine.
 
 Commands write one concise JSON object to stdout on success and one structured
-JSON error envelope to stderr on failure. M1 commands are read-only.
+JSON error envelope to stderr on failure. The CLI remains independent from
+OpenCode and is the canonical administrative/test interface.
 """
 
 from __future__ import annotations
@@ -10,16 +11,20 @@ import argparse
 import json
 import os
 import sys
+import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from . import (
     __version__,
     apply as apply_engine,
     approval,
     authority,
+    journal,
+    ledger,
     registry,
     schema,
+    tooling,
     validation,
     version_gate,
     views,
@@ -178,6 +183,137 @@ def _read_json_source(raw: str, *, label: str) -> Any:
 def _cmd_schema_summary(args: argparse.Namespace) -> dict[str, Any]:
     summary = schema.schema_summary(args.guide)
     return success_receipt(command="schema_summary", schema=summary)
+
+
+def _cmd_schema_tools(_args: argparse.Namespace) -> dict[str, Any]:
+    return success_receipt(command="schema_tools", manifest=tooling.tool_manifest())
+
+
+def _cmd_schema_permissions(_args: argparse.Namespace) -> dict[str, Any]:
+    return success_receipt(command="schema_permissions", profiles=tooling.permission_profiles())
+
+
+def _cache_binding_guard(config: Any, fn: Callable[[], Any]) -> Any:
+    cache_path = Path(config.paths.cache)
+    lock = journal.CacheFileLock(
+        journal.cache_lock_path_for(cache_path),
+        timeout_seconds=config.runtime.lock_timeout_seconds,
+    )
+    lock.acquire()
+    try:
+        journal.ensure_cache_binding(
+            config,
+            cache_path,
+            created_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        )
+        return fn()
+    finally:
+        lock.release()
+
+
+def _cmd_tool_call(args: argparse.Namespace) -> dict[str, Any]:
+    started = time.monotonic()
+    envelope = _read_json_source(args.file, label="tool call")
+    if not isinstance(envelope, dict) or not isinstance(envelope.get("arguments"), dict):
+        raise EngineError(
+            "E_CLI_ARGUMENT",
+            "tool call envelope must contain an `arguments` object",
+            exit_code=2,
+        )
+    runtime = envelope.get("runtime") if isinstance(envelope.get("runtime"), dict) else {}
+    invocation_id = envelope.get("invocationId")
+    action = tooling.TOOL_BY_NAME.get(args.tool, {}).get("action")
+    config = load_config(args.config)
+
+    def duration_ms() -> int:
+        return int(round((time.monotonic() - started) * 1000))
+
+    try:
+        result = tooling.call_tool(
+            args.tool,
+            envelope["arguments"],
+            config=config,
+            runtime=runtime,
+            enforce_runtime_policy=True,
+        )
+    except EngineError as exc:
+        if runtime:
+            try:
+                ledger.record_event(
+                    config,
+                    tool=args.tool,
+                    action=action,
+                    runtime=runtime,
+                    outcome="failed",
+                    code=exc.code,
+                    duration_ms=duration_ms(),
+                    invocation_id=invocation_id if isinstance(invocation_id, str) else None,
+                    result=exc.details,
+                )
+            except EngineError:
+                pass
+        raise
+    response: dict[str, Any] = {
+        "tool": args.tool,
+        "action": action,
+        "result": result,
+    }
+    if runtime:
+        try:
+            ledger.record_event(
+                config,
+                tool=args.tool,
+                action=action,
+                runtime=runtime,
+                outcome="executed",
+                duration_ms=duration_ms(),
+                invocation_id=invocation_id if isinstance(invocation_id, str) else None,
+                result=result if isinstance(result, dict) else {},
+            )
+        except EngineError as exc:
+            response["ledgerWarning"] = exc.code
+    return success_receipt(**response)
+
+
+def _cmd_ledger_record(args: argparse.Namespace) -> dict[str, Any]:
+    envelope = _read_json_source(args.file, label="ledger event")
+    if not isinstance(envelope, dict):
+        raise EngineError("E_CLI_ARGUMENT", "ledger event must be a JSON object", exit_code=2)
+    config = load_config(args.config)
+    runtime = envelope.get("runtime") if isinstance(envelope.get("runtime"), dict) else {}
+    result = ledger.record_event(
+        config,
+        tool=str(envelope.get("tool", "")),
+        action=envelope.get("action") if isinstance(envelope.get("action"), str) else None,
+        runtime=runtime,
+        outcome=str(envelope.get("outcome", "")),
+        code=envelope.get("code") if isinstance(envelope.get("code"), str) else None,
+        duration_ms=envelope.get("durationMs") if isinstance(envelope.get("durationMs"), (int, float)) else 0,
+        invocation_id=envelope.get("invocationId") if isinstance(envelope.get("invocationId"), str) else None,
+        result=envelope.get("result") if isinstance(envelope.get("result"), dict) else None,
+    )
+    return success_receipt(command="ledger_record", result=result)
+
+
+def _cmd_ledger_hook(args: argparse.Namespace) -> dict[str, Any]:
+    envelope = _read_json_source(args.file, label="ledger hook")
+    if not isinstance(envelope, dict):
+        raise EngineError("E_CLI_ARGUMENT", "ledger hook event must be a JSON object", exit_code=2)
+    config = load_config(args.config)
+    runtime = envelope.get("runtime") if isinstance(envelope.get("runtime"), dict) else {}
+    result = ledger.record_hook_observation(
+        config,
+        tool=envelope.get("tool") if isinstance(envelope.get("tool"), str) else None,
+        runtime=runtime,
+        kind=str(envelope.get("kind", "outer_execute")),
+    )
+    return success_receipt(command="ledger_hook", result=result)
+
+
+def _cmd_ledger_summary(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    result = ledger.summary(config, include_events=bool(args.events), limit=args.limit)
+    return success_receipt(command="ledger_summary", result=result)
 
 
 def _cmd_validate_cache(args: argparse.Namespace) -> dict[str, Any]:
@@ -441,7 +577,7 @@ def _cmd_consent_approve(args: argparse.Namespace) -> dict[str, Any]:
         )
     config = load_config(args.config)
     store = approval.LocalApprovalStore(config)
-    pending = store.get(args.pending_id)
+    pending = _cache_binding_guard(config, lambda: store.get(args.pending_id))
     if pending is None:
         raise EngineError(
             "E_APPROVAL_NOT_FOUND",
@@ -477,7 +613,10 @@ def _cmd_consent_approve(args: argparse.Namespace) -> dict[str, Any]:
     sys.stderr.write("\n")
     sys.stderr.flush()
     confirmed = line != "" and line.rstrip("\r\n") == expected
-    record = store.approve(args.pending_id, confirmed=confirmed)
+    record = _cache_binding_guard(
+        config,
+        lambda: store.approve(args.pending_id, confirmed=confirmed),
+    )
     return success_receipt(
         command="consent_approve",
         result={
@@ -494,7 +633,7 @@ def _cmd_consent_approve(args: argparse.Namespace) -> dict[str, Any]:
 def _cmd_consent_deny(args: argparse.Namespace) -> dict[str, Any]:
     config = load_config(args.config)
     store = approval.LocalApprovalStore(config)
-    record = store.deny(args.pending_id)
+    record = _cache_binding_guard(config, lambda: store.deny(args.pending_id))
     return success_receipt(
         command="consent_deny",
         result={
@@ -530,7 +669,7 @@ def _cmd_authority_get(args: argparse.Namespace) -> dict[str, Any]:
 def build_parser() -> argparse.ArgumentParser:
     parser = _ArgumentParser(
         prog="msfs_engine",
-        description="OpenCode MSFS deterministic engine CLI (M1 foundation, read-only).",
+        description="OpenCode MSFS deterministic engine CLI.",
     )
     parser.add_argument(
         "--version",
@@ -572,6 +711,12 @@ def build_parser() -> argparse.ArgumentParser:
     schema_summary_parser = schema_sub.add_parser("summary", help="emit guide-derived schema summary")
     schema_summary_parser.add_argument("--guide", metavar="PATH", help="guide JSON path")
     schema_summary_parser.set_defaults(handler=_cmd_schema_summary)
+    schema_tools_parser = schema_sub.add_parser("tools", help="emit the normative OpenCode tool manifest")
+    schema_tools_parser.set_defaults(handler=_cmd_schema_tools)
+    schema_permissions_parser = schema_sub.add_parser(
+        "permissions", help="emit M6-ready per-role plugin permission profiles"
+    )
+    schema_permissions_parser.set_defaults(handler=_cmd_schema_permissions)
 
     validate_parser = subparsers.add_parser("validate", help="read-only validation commands")
     validate_sub = validate_parser.add_subparsers(dest="validate_command", required=True)
@@ -745,6 +890,33 @@ def build_parser() -> argparse.ArgumentParser:
     _add_config_option(auth_get, suppress_default=True)
     auth_get.add_argument("--ref", required=True, metavar="REF", help="authorityRef")
     auth_get.set_defaults(handler=_cmd_authority_get)
+
+    tool_call_parser = subparsers.add_parser(
+        "tool-call",
+        help="execute one normative OpenCode plugin tool with structured stdin arguments (plugin adapter)",
+    )
+    _add_config_option(tool_call_parser, suppress_default=True)
+    tool_call_parser.add_argument("tool", metavar="TOOL", help="manifest tool name")
+    tool_call_parser.add_argument(
+        "--file", metavar="PATH", default="-", help="tool-call envelope JSON file or '-' for stdin"
+    )
+    tool_call_parser.set_defaults(handler=_cmd_tool_call)
+
+    ledger_parser = subparsers.add_parser("ledger", help="deterministic plugin accounting ledger")
+    ledger_sub = ledger_parser.add_subparsers(dest="ledger_command", required=True)
+    ledger_record = ledger_sub.add_parser("record", help="record one invocation outcome")
+    _add_config_option(ledger_record, suppress_default=True)
+    ledger_record.add_argument("--file", metavar="PATH", default="-", help="ledger event JSON or '-' for stdin")
+    ledger_record.set_defaults(handler=_cmd_ledger_record)
+    ledger_hook = ledger_sub.add_parser("hook", help="record hook telemetry without double counting")
+    _add_config_option(ledger_hook, suppress_default=True)
+    ledger_hook.add_argument("--file", metavar="PATH", default="-", help="hook event JSON or '-' for stdin")
+    ledger_hook.set_defaults(handler=_cmd_ledger_hook)
+    ledger_summary = ledger_sub.add_parser("summary", help="read aggregated ledger counters")
+    _add_config_option(ledger_summary, suppress_default=True)
+    ledger_summary.add_argument("--events", action="store_true", help="include recent events")
+    ledger_summary.add_argument("--limit", type=int, default=50, help="recent event limit (default 50)")
+    ledger_summary.set_defaults(handler=_cmd_ledger_summary)
 
     return parser
 

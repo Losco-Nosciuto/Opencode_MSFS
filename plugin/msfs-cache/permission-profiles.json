@@ -1,0 +1,715 @@
+{
+  "generatedFrom": "msfs_engine.tooling.permission_profiles",
+  "profilesVersion": 1,
+  "roles": {
+    "general": {
+      "aliases": [
+        "general"
+      ],
+      "canonicalRole": "general",
+      "chainConstraints": {},
+      "permissionRules": [
+        {
+          "action": "msfs_schema_summary",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_lookup",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_version_gate",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_result_submit",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_registry_read",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_evidence_register",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_evidence_mark",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_validate_payload",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_validate_preconditions",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_authority_register",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_authority_get",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_apply_ordinary",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_apply_structural",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_diagnostics",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_recover",
+          "effect": "deny",
+          "resource": "*"
+        }
+      ]
+    },
+    "orchestrator": {
+      "aliases": [
+        "msfs-orchestrator"
+      ],
+      "canonicalRole": "orchestrator",
+      "chainConstraints": {},
+      "permissionRules": [
+        {
+          "action": "msfs_schema_summary",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_lookup",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_version_gate",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_result_submit",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_registry_read",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_evidence_register",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_evidence_mark",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_validate_payload",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_validate_preconditions",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_authority_register",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_authority_get",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_apply_ordinary",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_apply_structural",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_diagnostics",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_recover",
+          "effect": "deny",
+          "resource": "*"
+        }
+      ]
+    },
+    "planner": {
+      "aliases": [
+        "plan-msfs"
+      ],
+      "canonicalRole": "planner",
+      "chainConstraints": {},
+      "permissionRules": [
+        {
+          "action": "msfs_schema_summary",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_lookup",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_version_gate",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_result_submit",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_registry_read",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_evidence_register",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_evidence_mark",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_validate_payload",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_validate_preconditions",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_authority_register",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_authority_get",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_apply_ordinary",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_apply_structural",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_diagnostics",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_recover",
+          "effect": "deny",
+          "resource": "*"
+        }
+      ]
+    },
+    "research": {
+      "aliases": [
+        "msfs-research",
+        "MSFS-Research-SubAgent"
+      ],
+      "canonicalRole": "research",
+      "chainConstraints": {},
+      "permissionRules": [
+        {
+          "action": "msfs_schema_summary",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_lookup",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_version_gate",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_result_submit",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_registry_read",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_evidence_register",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_evidence_mark",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_validate_payload",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_validate_preconditions",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_authority_register",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_authority_get",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_apply_ordinary",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_apply_structural",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_diagnostics",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_recover",
+          "effect": "deny",
+          "resource": "*"
+        }
+      ]
+    },
+    "scout": {
+      "aliases": [
+        "msfs-source-scout",
+        "MSFS-Source-Scout"
+      ],
+      "canonicalRole": "scout",
+      "chainConstraints": {},
+      "permissionRules": [
+        {
+          "action": "msfs_schema_summary",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_lookup",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_version_gate",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_result_submit",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_registry_read",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_evidence_register",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_evidence_mark",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_validate_payload",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_validate_preconditions",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_authority_register",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_authority_get",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_apply_ordinary",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_apply_structural",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_diagnostics",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_recover",
+          "effect": "deny",
+          "resource": "*"
+        }
+      ]
+    },
+    "triage": {
+      "aliases": [
+        "msfs-triage",
+        "triage-dump"
+      ],
+      "canonicalRole": "triage",
+      "chainConstraints": {},
+      "permissionRules": [
+        {
+          "action": "msfs_schema_summary",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_lookup",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_version_gate",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_result_submit",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_registry_read",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_evidence_register",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_evidence_mark",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_validate_payload",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_validate_preconditions",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_authority_register",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_authority_get",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_apply_ordinary",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_apply_structural",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_diagnostics",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_recover",
+          "effect": "deny",
+          "resource": "*"
+        }
+      ]
+    },
+    "updater": {
+      "aliases": [
+        "msfs-cache-updater"
+      ],
+      "canonicalRole": "updater",
+      "chainConstraints": {
+        "msfs_authority_register": [
+          [
+            "updater"
+          ],
+          [
+            "updater",
+            "orchestrator"
+          ]
+        ],
+        "msfs_cache_apply_structural": [
+          [
+            "updater",
+            "orchestrator"
+          ]
+        ],
+        "msfs_cache_recover": [
+          [
+            "updater"
+          ],
+          [
+            "updater",
+            "orchestrator"
+          ]
+        ]
+      },
+      "permissionRules": [
+        {
+          "action": "msfs_schema_summary",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_lookup",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_version_gate",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_result_submit",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_registry_read",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_evidence_register",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_evidence_mark",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_validate_payload",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_validate_preconditions",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_authority_register",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_authority_get",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_apply_ordinary",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_apply_structural",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_diagnostics",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_recover",
+          "effect": "allow",
+          "resource": "*"
+        }
+      ]
+    },
+    "writer": {
+      "aliases": [
+        "msfs-cache-writer",
+        "MSFS-Cache-Writer-Subagent"
+      ],
+      "canonicalRole": "writer",
+      "chainConstraints": {
+        "msfs_cache_apply_ordinary": [
+          [
+            "writer",
+            "updater",
+            "orchestrator"
+          ]
+        ]
+      },
+      "permissionRules": [
+        {
+          "action": "msfs_schema_summary",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_lookup",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_version_gate",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_result_submit",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_registry_read",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_evidence_register",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_evidence_mark",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_validate_payload",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_validate_preconditions",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_authority_register",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_authority_get",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_apply_ordinary",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_apply_structural",
+          "effect": "deny",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_diagnostics",
+          "effect": "allow",
+          "resource": "*"
+        },
+        {
+          "action": "msfs_cache_recover",
+          "effect": "deny",
+          "resource": "*"
+        }
+      ]
+    }
+  }
+}

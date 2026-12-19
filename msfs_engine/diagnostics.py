@@ -27,6 +27,8 @@ MODULE_NAMES = (
     "approval",
     "authority",
     "apply",
+    "ledger",
+    "tooling",
     "batch",
     "diagnostics",
     "cli",
