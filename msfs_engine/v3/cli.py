@@ -1,4 +1,4 @@
-"""Administrative CLI for the OpenCode MSFS V3 knowledge store (V3-2).
+"""Administrative CLI for the OpenCode MSFS V3 knowledge store (V3-3).
 
 Development invocation:
 
@@ -21,7 +21,8 @@ from typing import Any
 from ..errors import EngineError
 from ..jsonutil import StrictJSONError, loads_strict
 from ..receipts import dumps
-from . import store, write
+from . import config as config_mod
+from . import installer, project, store, write
 
 
 class _Parser(argparse.ArgumentParser):
@@ -39,7 +40,19 @@ def _path(value: str) -> Path:
 
 
 def _resolve_db_arg(args: argparse.Namespace) -> Path:
-    return _path(args.db)
+    raw = getattr(args, "db", None)
+    if raw:
+        return _path(raw)
+    try:
+        cfg = config_mod.load_config(env=os.environ)
+    except EngineError as exc:
+        raise EngineError(
+            "E_V3_CLI_ARGUMENT",
+            "knowledge command requires --db PATH or a configured MSFS_ENGINE_CONFIG",
+            details={"usage": "provide --db PATH or run via the installed msfs-engine launcher"},
+            exit_code=2,
+        ) from exc
+    return cfg.database_path
 
 
 def _cmd_import(args: argparse.Namespace) -> dict[str, Any]:
@@ -215,6 +228,151 @@ def _cmd_backup(args: argparse.Namespace) -> dict[str, Any]:
     return {"ok": True, "backup": path}
 
 
+def _load_config_for_commands(args: argparse.Namespace) -> config_mod.V3Config:
+    opencode_dir = getattr(args, "opencode_config_dir", None)
+    if opencode_dir:
+        cfg_path = config_mod.default_config_path(opencode_config_dir=opencode_dir, env=os.environ)
+        return config_mod.load_config(cfg_path)
+    return config_mod.load_config(env=os.environ)
+
+
+def _confirm_action(args: argparse.Namespace, *, preview_fn, apply_fn):
+    if getattr(args, "dry_run", False):
+        return preview_fn()
+    if getattr(args, "yes", False):
+        return apply_fn()
+    try:
+        interactive = sys.stdin.isatty()
+    except (AttributeError, OSError):
+        interactive = False
+    if not interactive:
+        raise EngineError(
+            "E_CONFIRMATION_REQUIRED",
+            "this operation requires an interactive TTY or --yes",
+            details={"hint": "use --dry-run to preview or --yes to apply"},
+            exit_code=1,
+        )
+    preview = preview_fn()
+    sys.stderr.write(json.dumps(preview, ensure_ascii=False, indent=2) + "\n")
+    sys.stderr.write("Apply these changes? [y/N] ")
+    sys.stderr.flush()
+    line = sys.stdin.readline()
+    if line.strip().lower() not in ("y", "yes"):
+        raise EngineError("E_CONFIRMATION_ABORTED", "operation cancelled by user", exit_code=1)
+    return apply_fn()
+
+
+def _cmd_install(args: argparse.Namespace) -> dict[str, Any]:
+    def preview():
+        return installer.install(
+            opencode_config_dir=args.opencode_config_dir,
+            source_root=args.source_root,
+            python_executable=args.python,
+            dry_run=True,
+            env=os.environ,
+        )
+
+    def apply():
+        return installer.install(
+            opencode_config_dir=args.opencode_config_dir,
+            source_root=args.source_root,
+            python_executable=args.python,
+            dry_run=False,
+            env=os.environ,
+        )
+
+    return _confirm_action(args, preview_fn=preview, apply_fn=apply)
+
+
+def _cmd_install_health(args: argparse.Namespace) -> dict[str, Any]:
+    result = installer.health(opencode_config_dir=args.opencode_config_dir, env=os.environ)
+    if not result.get("ok"):
+        raise EngineError("E_INSTALL_UNHEALTHY", "installation health check failed", details=result, exit_code=1)
+    return result
+
+
+def _cmd_rollback(args: argparse.Namespace) -> dict[str, Any]:
+    return installer.rollback(
+        opencode_config_dir=args.opencode_config_dir,
+        backup_id=args.backup_id,
+        dry_run=bool(args.dry_run),
+        env=os.environ,
+    )
+
+
+def _cmd_uninstall(args: argparse.Namespace) -> dict[str, Any]:
+    def preview():
+        return installer.uninstall(
+            opencode_config_dir=args.opencode_config_dir,
+            dry_run=True,
+            purge_data=bool(args.purge_data),
+            env=os.environ,
+        )
+
+    def apply():
+        return installer.uninstall(
+            opencode_config_dir=args.opencode_config_dir,
+            dry_run=False,
+            purge_data=bool(args.purge_data),
+            env=os.environ,
+        )
+
+    return _confirm_action(args, preview_fn=preview, apply_fn=apply)
+
+
+def _cmd_project_status(args: argparse.Namespace) -> dict[str, Any]:
+    cfg = _load_config_for_commands(args)
+    return project.project_status(cfg, args.path)
+
+
+def _cmd_project_activate(args: argparse.Namespace) -> dict[str, Any]:
+    cfg = _load_config_for_commands(args)
+
+    def preview():
+        return project.activate_project(cfg, args.path, dry_run=True)
+
+    def apply():
+        return project.activate_project(cfg, args.path, dry_run=False)
+
+    return _confirm_action(args, preview_fn=preview, apply_fn=apply)
+
+
+def _cmd_project_update(args: argparse.Namespace) -> dict[str, Any]:
+    cfg = _load_config_for_commands(args)
+
+    def preview():
+        return project.update_project(cfg, args.path, dry_run=True)
+
+    def apply():
+        return project.update_project(cfg, args.path, dry_run=False)
+
+    return _confirm_action(args, preview_fn=preview, apply_fn=apply)
+
+
+def _cmd_project_deactivate(args: argparse.Namespace) -> dict[str, Any]:
+    cfg = _load_config_for_commands(args)
+
+    def preview():
+        return project.deactivate_project(cfg, args.path, dry_run=True)
+
+    def apply():
+        return project.deactivate_project(cfg, args.path, dry_run=False)
+
+    return _confirm_action(args, preview_fn=preview, apply_fn=apply)
+
+
+def _cmd_project_restore(args: argparse.Namespace) -> dict[str, Any]:
+    cfg = _load_config_for_commands(args)
+
+    def preview():
+        return project.restore_project_backup(cfg, args.backup, args.path, dry_run=True)
+
+    def apply():
+        return project.restore_project_backup(cfg, args.backup, args.path, dry_run=False)
+
+    return _confirm_action(args, preview_fn=preview, apply_fn=apply)
+
+
 def _cmd_restore(args: argparse.Namespace) -> dict[str, Any]:
     _require_interactive_tty()
     backup_path = _path(args.backup)
@@ -242,7 +400,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_import.set_defaults(handler=_cmd_import)
 
     p_export = ksub.add_parser("export", help="export knowledge as JSON (all, category or entry)")
-    p_export.add_argument("--db", required=True, metavar="PATH")
+    p_export.add_argument("--db", required=False, metavar="PATH")
     group = p_export.add_mutually_exclusive_group(required=True)
     group.add_argument("--all", action="store_true", help="complete V2-compatible cache document")
     group.add_argument("--category", metavar="N|TITLE", help="one category by number or title")
@@ -252,16 +410,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_export.set_defaults(handler=_cmd_export, kind="export")
 
     p_validate = ksub.add_parser("validate", help="validate database integrity and cache contracts")
-    p_validate.add_argument("--db", required=True, metavar="PATH")
+    p_validate.add_argument("--db", required=False, metavar="PATH")
     p_validate.set_defaults(handler=_cmd_validate)
 
     p_info = ksub.add_parser("info", help="database metadata, counts and integrity summary")
-    p_info.add_argument("--db", required=True, metavar="PATH")
+    p_info.add_argument("--db", required=False, metavar="PATH")
     p_info.set_defaults(handler=_cmd_info)
 
     p_search = ksub.add_parser("search", help="deterministic read-only candidate lookup")
     p_search.add_argument("query", nargs="?", default="", help="search terms")
-    p_search.add_argument("--db", required=True, metavar="PATH")
+    p_search.add_argument("--db", required=False, metavar="PATH")
     p_search.add_argument("--category", help="category number or title")
     p_search.add_argument("--tag")
     p_search.add_argument("--status", help="statusValues value")
@@ -273,53 +431,115 @@ def build_parser() -> argparse.ArgumentParser:
     p_search.set_defaults(handler=_cmd_search)
 
     p_get = ksub.add_parser("get", help="retrieve one full entry by UUID")
-    p_get.add_argument("--db", required=True, metavar="PATH")
+    p_get.add_argument("--db", required=False, metavar="PATH")
     p_get.add_argument("--id", required=True, metavar="UUID")
     p_get.set_defaults(handler=_cmd_get)
 
     p_submit = ksub.add_parser("submit", help="validate and stage a pending proposal (never mutates entries)")
-    p_submit.add_argument("--db", required=True, metavar="PATH")
+    p_submit.add_argument("--db", required=False, metavar="PATH")
     p_submit.add_argument("--file", required=True, metavar="PATH|-", help="proposal JSON file or '-' for stdin")
     p_submit.add_argument("--ttl-seconds", type=int, default=write.DEFAULT_TTL_SECONDS)
     p_submit.set_defaults(handler=_cmd_submit)
 
     p_proposals = ksub.add_parser("proposals", help="list pending/decided proposals")
-    p_proposals.add_argument("--db", required=True, metavar="PATH")
+    p_proposals.add_argument("--db", required=False, metavar="PATH")
     p_proposals.add_argument("--status", choices=("pending", "consumed", "revoked", "expired"))
     p_proposals.set_defaults(handler=_cmd_proposals)
 
     p_review = ksub.add_parser("review", help="review one proposal, digest and operations")
-    p_review.add_argument("--db", required=True, metavar="PATH")
+    p_review.add_argument("--db", required=False, metavar="PATH")
     p_review.add_argument("--id", required=True, metavar="PROPOSAL_ID")
     p_review.set_defaults(handler=_cmd_review)
 
     p_approve = ksub.add_parser("approve", help="apply a pending proposal via interactive TTY confirmation")
-    p_approve.add_argument("--db", required=True, metavar="PATH")
+    p_approve.add_argument("--db", required=False, metavar="PATH")
     p_approve.add_argument("--id", required=True, metavar="PROPOSAL_ID")
     p_approve.set_defaults(handler=_cmd_approve)
 
     p_deny = ksub.add_parser("deny", help="reject a pending proposal via interactive TTY confirmation")
-    p_deny.add_argument("--db", required=True, metavar="PATH")
+    p_deny.add_argument("--db", required=False, metavar="PATH")
     p_deny.add_argument("--id", required=True, metavar="PROPOSAL_ID")
     p_deny.add_argument("--reason")
     p_deny.set_defaults(handler=_cmd_deny)
 
     p_receipt = ksub.add_parser("receipt", help="show a stored receipt")
-    p_receipt.add_argument("--db", required=True, metavar="PATH")
+    p_receipt.add_argument("--db", required=False, metavar="PATH")
     p_receipt_group = p_receipt.add_mutually_exclusive_group(required=True)
     p_receipt_group.add_argument("--proposal", metavar="PROPOSAL_ID")
     p_receipt_group.add_argument("--receipt", metavar="RECEIPT_ID")
     p_receipt.set_defaults(handler=_cmd_receipt)
 
     p_backup = ksub.add_parser("backup", help="create a consistent SQLite backup")
-    p_backup.add_argument("--db", required=True, metavar="PATH")
+    p_backup.add_argument("--db", required=False, metavar="PATH")
     p_backup.add_argument("--output", metavar="PATH")
     p_backup.set_defaults(handler=_cmd_backup)
 
     p_restore = ksub.add_parser("restore", help="restore a database from backup (interactive TTY confirmation)")
-    p_restore.add_argument("--db", required=True, metavar="PATH")
+    p_restore.add_argument("--db", required=False, metavar="PATH")
     p_restore.add_argument("--backup", required=True, metavar="PATH")
     p_restore.set_defaults(handler=_cmd_restore)
+
+    p_install = sub.add_parser("install", help="install the global V3 runtime, docs, launcher and initial database")
+    p_install.add_argument("--opencode-config-dir", metavar="PATH")
+    p_install.add_argument("--source-root", metavar="PATH")
+    p_install.add_argument("--python", metavar="PATH")
+    p_install.add_argument("--dry-run", action="store_true")
+    p_install.add_argument("--yes", action="store_true")
+    p_install.set_defaults(handler=_cmd_install)
+
+    p_health = sub.add_parser("install-health", help="verify the global V3 installation")
+    p_health.add_argument("--opencode-config-dir", metavar="PATH")
+    p_health.set_defaults(handler=_cmd_install_health)
+
+    p_rollback = sub.add_parser("rollback", help="rollback the latest (or selected) installation backup")
+    p_rollback.add_argument("--opencode-config-dir", metavar="PATH")
+    p_rollback.add_argument("--backup-id", metavar="ID")
+    p_rollback.add_argument("--dry-run", action="store_true")
+    p_rollback.set_defaults(handler=_cmd_rollback)
+
+    p_uninstall = sub.add_parser("uninstall", help="remove managed installation files, preserving user data")
+    p_uninstall.add_argument("--opencode-config-dir", metavar="PATH")
+    p_uninstall.add_argument("--dry-run", action="store_true")
+    p_uninstall.add_argument("--yes", action="store_true")
+    p_uninstall.add_argument("--purge-data", action="store_true")
+    p_uninstall.set_defaults(handler=_cmd_uninstall)
+
+    p_project = sub.add_parser("project", help="activate/deactivate OpenCode MSFS in a project")
+    pproject_sub = p_project.add_subparsers(dest="project_command", required=True)
+
+    p_status = pproject_sub.add_parser("status", help="read-only project activation status")
+    p_status.add_argument("path", nargs="?", metavar="PATH")
+    p_status.add_argument("--opencode-config-dir", metavar="PATH")
+    p_status.set_defaults(handler=_cmd_project_status)
+
+    p_activate = pproject_sub.add_parser("activate", help="activate the project conservatively")
+    p_activate.add_argument("path", nargs="?", metavar="PATH")
+    p_activate.add_argument("--opencode-config-dir", metavar="PATH")
+    p_activate.add_argument("--dry-run", action="store_true")
+    p_activate.add_argument("--yes", action="store_true")
+    p_activate.set_defaults(handler=_cmd_project_activate)
+
+    p_pupdate = pproject_sub.add_parser("update", help="update the managed block to current template")
+    p_pupdate.add_argument("path", nargs="?", metavar="PATH")
+    p_pupdate.add_argument("--opencode-config-dir", metavar="PATH")
+    p_pupdate.add_argument("--dry-run", action="store_true")
+    p_pupdate.add_argument("--yes", action="store_true")
+    p_pupdate.set_defaults(handler=_cmd_project_update)
+
+    p_pdeactivate = pproject_sub.add_parser("deactivate", help="remove activation files conservatively")
+    p_pdeactivate.add_argument("path", nargs="?", metavar="PATH")
+    p_pdeactivate.add_argument("--opencode-config-dir", metavar="PATH")
+    p_pdeactivate.add_argument("--dry-run", action="store_true")
+    p_pdeactivate.add_argument("--yes", action="store_true")
+    p_pdeactivate.set_defaults(handler=_cmd_project_deactivate)
+
+    p_prestore = pproject_sub.add_parser("restore", help="restore project files from an explicit local activation backup")
+    p_prestore.add_argument("path", nargs="?", metavar="PATH")
+    p_prestore.add_argument("--opencode-config-dir", metavar="PATH")
+    p_prestore.add_argument("--backup", required=True, metavar="PATH")
+    p_prestore.add_argument("--dry-run", action="store_true")
+    p_prestore.add_argument("--yes", action="store_true")
+    p_prestore.set_defaults(handler=_cmd_project_restore)
 
     return parser
 
@@ -329,7 +549,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         args = parser.parse_args(argv)
         result = args.handler(args)
-        if args.knowledge_command != "export" or args.output:
+        if getattr(args, "knowledge_command", None) != "export" or getattr(args, "output", None):
             print(dumps(result))
         return 0
     except EngineError as exc:

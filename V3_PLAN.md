@@ -1,7 +1,7 @@
 # OpenCode MSFS — Architecture V3 e Piano di sviluppo (M0 approvato)
 
 **Data:** 21 dicembre 2026  
-**Stato:** architettura V3, piano V3-1 e piano V3-2 approvati dal Product Owner; documento storico di riferimento.  
+**Stato:** architettura V3 e piani V3-1, V3-2 e V3-3 approvati dal Product Owner; documento storico di riferimento.  
 **Branch:** `feature/architecture-v3` · **Workspace:** Architecture V3.
 
 ## 1. Principio architetturale fondamentale
@@ -183,5 +183,16 @@ Il contratto V3-2 deve quindi usare un canale di conferma esplicita non soddisfa
 - Documento di dettaglio: [`docs/V3_2_WRITE_DESIGN.md`](docs/V3_2_WRITE_DESIGN.md).
 - Separazione proposta/approvazione, canale TTY operativo, idempotenza uniforme, backup pre-scrittura sotto lock SQLite, conflitti entry-level, operazioni strutturali solo CLI.
 - Nessun plugin/tool/agente aggiunto; nessuna modifica a cache operativa o configurazioni globali; nessun push/merge.
+
+## 9. Stato implementazione V3-3
+
+**Stato: implementato, verificato e approvato dal Product Owner — 21 dicembre 2026; Windows reale `UNVERIFIED`.**
+
+- Moduli: `msfs_engine/v3/config.py`, `msfs_engine/v3/installer.py`, `msfs_engine/v3/project.py`; CLI estesa in `msfs_engine/v3/cli.py`.
+- Risorse distribuite: `docs/KNOWLEDGE_GUIDE.md`, `docs/AGENTS.block.md`.
+- Test dedicati: `tests/test_v3_3_installer.py` — **8/8 OK**; `tests/test_v3_3_project.py` — **10/10 OK**; suite completa **241 test Python OK**.
+- Documento di dettaglio: [`docs/V3_3_INSTALLER_DESIGN.md`](docs/V3_3_INSTALLER_DESIGN.md).
+- Installazione globale autosufficiente, launcher senza dipendenza dal checkout e resistente a copie locali di `msfs_engine`; attivazione conservativa `AGENTS.md`/`CLAUDE.md`, reversibilità byte-identica incluso file senza newline finale, nessuna modifica Git, nessun ripristino incrociato di backup tra checkout/worktree.
+- Nessun plugin, tool o agente aggiunto; nessuna modifica a cache operativa o configurazioni globali; nessun commit/push/merge.
 
 
