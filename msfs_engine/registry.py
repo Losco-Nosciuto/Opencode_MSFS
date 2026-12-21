@@ -392,6 +392,69 @@ class ArtifactRegistry:
             }
         return copy.deepcopy(envelope)
 
+    def find_results_by_request_ref(
+        self,
+        request_ref: str,
+        *,
+        contract: str | None = None,
+    ) -> dict[str, Any]:
+        """Return concise summaries of immutable results for one requestRef.
+
+        Read-only and deterministic; used to recover persisted partial results
+        after a child session was interrupted before returning a final ref.
+        Envelope integrity is verified for every matching artifact.
+        """
+        if not isinstance(request_ref, str) or not request_ref.strip():
+            raise EngineError(
+                "E_ARTIFACT_ARGUMENT",
+                "requestRef must be a non-empty string",
+                details={"requestRef": request_ref},
+                exit_code=2,
+            )
+        if contract is not None and contract not in RESULT_CONTRACTS:
+            raise EngineError(
+                "E_ARTIFACT_ARGUMENT",
+                f"unknown result contract: {contract!r}",
+                details={"contract": contract, "allowed": list(RESULT_CONTRACTS)},
+                exit_code=2,
+            )
+        summaries: list[dict[str, Any]] = []
+        if self.results_dir.is_dir():
+            for path in sorted(self.results_dir.glob("*.json")):
+                wrapper = self._read_json_file(path)
+                envelope = self._verify_result_wrapper(
+                    wrapper, path=path, expected_id=wrapper.get("resultId")
+                )
+                result_contract = wrapper.get("contract")
+                if contract is not None and result_contract != contract:
+                    continue
+                if envelope.get("requestRef") != request_ref:
+                    continue
+                findings = envelope.get("findings")
+                findings_list = findings if isinstance(findings, list) else []
+                limitations = envelope.get("limitations")
+                summaries.append(
+                    {
+                        "resultId": wrapper.get("resultId"),
+                        "resultRef": wrapper.get("resultId"),
+                        "contract": result_contract,
+                        "requestRef": request_ref,
+                        "outcome": envelope.get("outcome"),
+                        "findingCount": len(findings_list),
+                        "limitations": list(limitations) if isinstance(limitations, list) else [],
+                        "sealedAt": envelope.get("sealedAt"),
+                        "payloadSha256": envelope.get("payloadSha256"),
+                    }
+                )
+        summaries.sort(key=lambda item: (str(item.get("sealedAt") or ""), str(item.get("resultId") or "")))
+        return {
+            "ok": True,
+            "requestRef": request_ref,
+            "contract": contract,
+            "count": len(summaries),
+            "results": summaries,
+        }
+
     # ---- evidence artifacts -----------------------------------------------------
     def _evidence_path(self, evidence_id: str) -> Path:
         if not isinstance(evidence_id, str) or not _EVIDENCE_ID_RE.match(evidence_id):

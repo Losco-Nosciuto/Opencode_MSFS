@@ -13,7 +13,8 @@ file resolve against that file's directory (or explicit ``base_dir``); default
 paths resolve against the repository root.
 
 The loader only resolves and validates configuration. It never creates
-directories, locks, journals or cache files.
+directories, locks, journals or cache files; feature-flag updates use the
+explicit atomic writer ``set_feature_flag``.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ import json
 import math
 import os
 import re
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
@@ -763,3 +765,153 @@ def load_config(
         runtime=runtime_config,
         features=features,
     )
+
+def set_feature_flag(
+    config_path: str | os.PathLike[str] | None,
+    feature: str,
+    enabled: bool,
+    *,
+    env: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    """Atomically toggle one documented feature flag in an existing config.
+
+    User configuration is mutable operational state: only the selected flag is
+    changed, the resulting document is validated with the normal strict loader
+    before replacement, and all other paths/SDK/runtime settings are preserved.
+    The caller must provide an explicit config path or MSFS_ENGINE_CONFIG; no
+    implicit repository file is created.
+    """
+    if not isinstance(feature, str) or not feature.strip():
+        raise ConfigError("E_CONFIG_INVALID_VALUE", "feature name must be a non-empty string", field="feature")
+    feature = feature.strip()
+    if feature not in DEFAULT_FEATURES:
+        raise ConfigError(
+            "E_CONFIG_UNKNOWN_KEY",
+            f"unknown configuration key: features.{feature}",
+            field=f"features.{feature}",
+            reason="unknown key",
+        )
+    if type(enabled) is not bool:
+        raise _invalid_type("feature", "boolean")
+    env_map: Mapping[str, str] = os.environ if env is None else env
+    raw_path = config_path if config_path is not None else env_map.get(ENV_CONFIG_VAR)
+    if not raw_path:
+        raise ConfigError(
+            "E_CONFIG_FILE_NOT_FOUND",
+            "configuration path is required (pass --config or set MSFS_ENGINE_CONFIG)",
+            field="config",
+            reason="no configuration file path provided",
+        )
+    path = Path(os.path.expanduser(os.fspath(raw_path)))
+    if not path.is_absolute():
+        path = Path.cwd() / path
+    path = path.resolve(strict=False)
+    if not path.is_file():
+        raise ConfigError(
+            "E_CONFIG_FILE_NOT_FOUND",
+            f"configuration file not found: {path}",
+            field="config",
+            reason="file does not exist",
+            details={"path": str(path)},
+        )
+    current = load_config(path, env=env_map)
+    previous = bool(current.features[feature])
+    if previous == enabled:
+        return {
+            "path": str(path),
+            "feature": feature,
+            "previous": previous,
+            "enabled": enabled,
+            "changed": False,
+            "features": dict(current.features),
+        }
+    try:
+        raw_text = path.read_text(encoding="utf-8-sig")
+    except OSError as exc:
+        raise ConfigError(
+            "E_CONFIG_FILE_READ",
+            f"cannot read configuration file: {exc}",
+            field="config",
+            reason=str(exc),
+            details={"path": str(path)},
+        ) from exc
+    try:
+        data = loads_strict(raw_text)
+    except (json.JSONDecodeError, StrictJSONError) as exc:
+        raise ConfigError(
+            "E_CONFIG_INVALID_JSON",
+            f"invalid configuration JSON: {exc}",
+            field="config",
+            reason=str(exc),
+            details={"path": str(path)},
+        ) from exc
+    if not isinstance(data, dict):
+        raise ConfigError(
+            "E_CONFIG_INVALID_ROOT",
+            "configuration root must be a JSON object",
+            field="config",
+            reason="root is not an object",
+            details={"path": str(path)},
+        )
+    feature_section = data.get("features")
+    if feature_section is None:
+        feature_section = {}
+    if not isinstance(feature_section, dict):
+        raise _invalid_type("features", "object")
+    new_data = copy.deepcopy(data)
+    new_section = dict(feature_section)
+    new_section[feature] = enabled
+    new_data["features"] = new_section
+    payload = (json.dumps(new_data, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    try:
+        fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
+    except OSError as exc:
+        raise ConfigError(
+            "E_CONFIG_WRITE",
+            f"cannot create temporary configuration file: {exc}",
+            field="config",
+            reason=str(exc),
+            details={"path": str(path)},
+        ) from exc
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        validated = load_config(tmp_path, env=env_map)
+        os.replace(tmp_path, path)
+        try:
+            dir_fd = os.open(str(path.parent), os.O_RDONLY)
+            try:
+                os.fsync(dir_fd)
+            finally:
+                os.close(dir_fd)
+        except OSError:
+            pass
+    except ConfigError:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+    except OSError as exc:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise ConfigError(
+            "E_CONFIG_WRITE",
+            f"cannot update configuration file: {exc}",
+            field="config",
+            reason=str(exc),
+            details={"path": str(path)},
+        ) from exc
+    return {
+        "path": str(path),
+        "feature": feature,
+        "previous": previous,
+        "enabled": enabled,
+        "changed": True,
+        "features": dict(validated.features),
+    }

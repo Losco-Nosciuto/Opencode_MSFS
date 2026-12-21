@@ -82,7 +82,17 @@ def _minimal_tool_inputs() -> dict[str, dict]:
         "cache_lookup": {},
         "entry_get": {"entryId": "9580789a-649e-59d7-821c-17423d1dcfe0"},
         "version_gate": {"offline": True},
-        "result_submit": {"draft": {"contract": "research-result"}},
+        "result_submit": {
+            "draft": {
+                "contract": "research-result",
+                "draftVersion": 1,
+                "requestRef": "m5-minimal",
+                "findings": [],
+                "contradictions": [],
+                "cacheObservations": [],
+                "limitations": ["Minimal schema fixture."],
+            }
+        },
         "result_get": {"resultId": "res_0123456789abcdef01234567"},
         "evidence_register": {
             "proposal": {
@@ -95,8 +105,6 @@ def _minimal_tool_inputs() -> dict[str, dict]:
         },
         "evidence_get": {"evidenceId": "ev_0123456789abcdef01234567"},
         "evidence_mark": {"evidenceId": "ev_0123456789abcdef01234567", "state": "source-consulted"},
-        "validate_payload": {"payload": {"contract": "change-set", "draftVersion": 1}},
-        "validate_preconditions": {"payload": {"contract": "change-set", "draftVersion": 1}},
         "authority_register": {
             "contract": "update-request",
             "draftVersion": 1,
@@ -109,6 +117,8 @@ def _minimal_tool_inputs() -> dict[str, dict]:
         "cache_apply_structural": _structural("placeholder"),
         "cache_status": {},
         "cache_recover": {},
+        "ingest_recover": {},
+        "root_search": {"pattern": "fixture"},
     }
 
 
@@ -321,21 +331,42 @@ class M5ToolingTests(unittest.TestCase):
             marked = call("evidence_mark", {"evidenceId": evidence_id, "state": "source-consulted", "note": "test"})
             self.assertTrue(marked["updated"])
 
-            validation_result = call(
-                "validate_payload",
-                {"payload": result_draft, "contract": "research-result", "mode": "draft"},
-            )
-            self.assertTrue(validation_result["ok"])
-            cache_data = load_json(cache)
-            view_ref = __import__("hashlib").sha256(cache.read_bytes()).hexdigest()
+            # Agent-facing validation catalog entries are removed; validation remains
+            # in the authoritative submit/apply engines and CLI admin commands.
+            with self.assertRaises(EngineError) as unknown_tool:
+                tooling.call_tool("validate_payload", {"payload": result_draft}, config=config, runtime=runtime)
+            self.assertEqual(unknown_tool.exception.code, "E_TOOL_UNKNOWN")
+            self.assertNotIn("validate_payload", tooling.TOOL_BY_NAME)
+            self.assertNotIn("validate_preconditions", tooling.TOOL_BY_NAME)
             from msfs_engine import views
 
-            view_ref = views._make_view_ref(view_ref)
-            pre = call(
-                "validate_preconditions",
-                {"payload": _change_set(view_ref, "M5 precondition validation")},
+            cache_data = load_json(cache)
+            view_ref = views._make_view_ref(__import__("hashlib").sha256(cache.read_bytes()).hexdigest())
+            # CLI admin validation commands remain available without agent catalog tools.
+            admin_payload = Path(tmp) / "admin_validation.json"
+            write_json(admin_payload, result_draft)
+            cli_validate = run_cli(
+                "validate",
+                "payload",
+                "--file",
+                str(admin_payload),
+                "--contract",
+                "research-result",
             )
-            self.assertTrue(pre["ok"])
+            self.assertEqual(cli_validate.returncode, 0, msg=cli_validate.stderr)
+            self.assertTrue(json.loads(cli_validate.stdout)["report"]["ok"])
+            pre_payload = Path(tmp) / "preconditions.json"
+            write_json(pre_payload, _change_set(view_ref, "M5 precondition validation"))
+            cli_pre = run_cli(
+                "validate",
+                "preconditions",
+                "--config",
+                str(config_path),
+                "--payload",
+                str(pre_payload),
+            )
+            self.assertEqual(cli_pre.returncode, 0, msg=cli_pre.stderr)
+            self.assertTrue(json.loads(cli_pre.stdout)["report"]["ok"])
 
     def test_consent_mutating_cli_checks_cache_binding(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

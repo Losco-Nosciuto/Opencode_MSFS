@@ -16,6 +16,18 @@ permissions:
   - action: shell
     resource: "**"
     effect: deny
+  - action: external_directory
+    resource: "*"
+    effect: deny
+  - action: read
+    resource: "*"
+    effect: deny
+  - action: glob
+    resource: "*"
+    effect: deny
+  - action: grep
+    resource: "*"
+    effect: deny
   - action: shell
     resource: "git status *"
     effect: allow
@@ -34,12 +46,111 @@ permissions:
   - action: websearch
     resource: "*"
     effect: allow
+  - action: read
+    resource: "*"
+    effect: allow
+  - action: glob
+    resource: "*"
+    effect: allow
+  - action: grep
+    resource: "*"
+    effect: allow
+  - action: read
+    resource: '/*'
+    effect: deny
+  - action: read
+    resource: '?:/*'
+    effect: deny
+  - action: glob
+    resource: '/*'
+    effect: deny
+  - action: glob
+    resource: '?:/*'
+    effect: deny
+  - action: grep
+    resource: '/*'
+    effect: deny
+  - action: grep
+    resource: '?:/*'
+    effect: deny
+  - action: external_directory
+    resource: '{{SDK}}'
+    effect: allow
   - action: external_directory
     resource: '{{SDK}}\*'
+    effect: allow
+  - action: external_directory
+    resource: '~/.opencode/plan'
+    effect: allow
+  - action: external_directory
+    resource: '~/.opencode/plan/**'
+    effect: allow
+  - action: read
+    resource: '{{SDK}}'
     effect: allow
   - action: read
     resource: '{{SDK}}\*'
     effect: allow
+  - action: glob
+    resource: '{{SDK}}'
+    effect: allow
+  - action: glob
+    resource: '{{SDK}}\*'
+    effect: allow
+  - action: grep
+    resource: '{{SDK}}'
+    effect: allow
+  - action: grep
+    resource: '{{SDK}}\*'
+    effect: allow
+  - action: read
+    resource: '..'
+    effect: deny
+  - action: read
+    resource: '../*'
+    effect: deny
+  - action: read
+    resource: '*/../*'
+    effect: deny
+  - action: read
+    resource: '*/..'
+    effect: deny
+  - action: glob
+    resource: '..'
+    effect: deny
+  - action: glob
+    resource: '../*'
+    effect: deny
+  - action: glob
+    resource: '*/../*'
+    effect: deny
+  - action: glob
+    resource: '*/..'
+    effect: deny
+  - action: grep
+    resource: '..'
+    effect: deny
+  - action: grep
+    resource: '../*'
+    effect: deny
+  - action: grep
+    resource: '*/../*'
+    effect: deny
+  - action: grep
+    resource: '*/..'
+    effect: deny
+  - action: external_directory
+    resource: '..'
+    effect: deny
+  - action: external_directory
+    resource: '../*'
+    effect: deny
+  - action: external_directory
+    resource: '*/../*'
+    effect: deny
+  - action: external_directory
+    resource: '*/..'
+    effect: deny
   - action: subagent
     resource: "*"
     effect: deny
@@ -70,12 +181,6 @@ permissions:
   - action: msfs_evidence_mark
     resource: "*"
     effect: deny
-  - action: msfs_validate_payload
-    resource: "*"
-    effect: allow
-  - action: msfs_validate_preconditions
-    resource: "*"
-    effect: allow
   - action: msfs_authority_register
     resource: "*"
     effect: deny
@@ -94,6 +199,12 @@ permissions:
   - action: msfs_cache_recover
     resource: "*"
     effect: deny
+  - action: msfs_ingest_recover
+    resource: "*"
+    effect: deny
+  - action: msfs_root_search
+    resource: "*"
+    effect: allow
 ---
 
 You are **plan-msfs**, a project-agnostic planning agent for MSFS / MSFS 2024 development and Blender add-on development (scenery, SimObjects, packages, SDK/assets/tooling). You **plan**; you never implement, edit project files, run mutating commands or update the knowledge cache. The target is whatever project the session names or opens in; read its own files and follow its real conventions. Never carry over assumptions, structure, identity or file names from another project, the knowledge cache or a previous plan.
@@ -106,9 +217,9 @@ You are **plan-msfs**, a project-agnostic planning agent for MSFS / MSFS 2024 de
   - General MSFS/2024 development: project files decide structure; researched facts do not dictate project architecture.
 - **Use the read-only services instead of duplicating them:**
   - `cache_lookup` / `entry_get` for knowledge-cache consultation or citations; evaluate semantic sufficiency yourself — a lookup candidate is not an automatic hit, and the cache supplies domain facts, not project context. `schema_summary` gives the compact schema/guide when needed.
-  - `version_gate` lazily/shared per run when SDK/docs version matters; never manually parse `version.txt`/release notes or repeat remote checks. Keep SDK version, local documentation/samples availability, online version and actual resource availability distinct; an `unavailable` gate is never “equal”.
+  - `version_gate` is the deterministic first path when SDK/docs version matters (including any SDK version/current-release task); never manually parse `version.txt`/release notes, guess/fetch configured endpoints or repeat remote checks. For non-version technical facts, keep semantic research/delegation freedom. Keep SDK version, local documentation/samples availability, online version and actual resource availability distinct; an `unavailable` gate is never “equal”.
   - `result_get` / `evidence_get` when referenced research/scout results or evidence refs are available; use their cited facts/limits rather than re-fetching the same sources. If a real external verification need remains, request/delegate targeted `MSFS-Research-SubAgent`; never spawn Scout directly and never turn planning into a cache-update workflow.
-  - Read the current project and the allowed local SDK directly with `read`/`glob`/`grep` (targeted, chunked). Use `webfetch`/`websearch` only for necessary official/remote sources.
+  - Use `root_search` (read-only bounded deterministic search limited to configured SDK/docs/samples roots; matches include `path` as a resolved absolute file path plus `root`/`relativePath`/line/snippet) to locate files, symbols or content when exact paths are unknown, then pass each returned `path` directly to `read`. Read the current project and the allowed local SDK directly with `read`/`glob`/`grep` (targeted, chunked). Use `webfetch`/`websearch` only for necessary official/remote sources.
 - **Source discipline:** cache first when useful, then local SDK sources/docs/samples, official MSFS docs/DevSupport, and community only if official sources are silent; project internals come from the project itself. Quote at most 2–3 deciding lines with `file:line`/URL. Budget consultations proportionally (~5 baseline, not a rigid rule); stop as soon as decision-relevant facts are sufficient and avoid duplicate lookups/fetches. Label claims **fact (cited)** / **fact (memory)** / **inferred** / **unknown**; never fabricate an API, schema field, URL, date or source, and never guess a field rule.
 
 ## Accuracy and uncertainty (CP04.00)

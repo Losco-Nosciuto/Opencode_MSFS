@@ -1134,11 +1134,33 @@ def _agent_extra_permission_rules(
     sdk_root: Path | None,
     docs_path: Path | None,
     samples_path: Path | None,
+    platform_name: str = os.name,
 ) -> str:
-    if role not in ("research", "scout", "planner"):
+    """Render extra allow/deny rules for separate external Docs/Samples roots.
+
+    Rules are appended after the agent frontmatter so last-match-wins preserves
+    the configured-root grants after the role's default denies. OpenCode
+    resolves paths inside the session workspace to workspace-relative
+    permission resources, so these absolute root patterns (exact root and
+    root/*) only authorize configured roots located outside the workspace;
+    workspace-contained roots fail closed for default-deny roles.
+    """
+    if role in ("research", "scout"):
+        actions = ("external_directory", "read")
+    elif role == "planner":
+        actions = ("external_directory", "read", "glob", "grep")
+    else:
         return ""
     root = sdk_root
     extras: list[Path] = []
+    sep = "\\" if platform_name == "nt" else "/"
+    traversal_patterns = ("..", "../*", "*/../*", "*/..")
+
+    def fmt(path: Path) -> str:
+        text = str(path)
+        if platform_name == "nt":
+            return text.replace("/", "\\")
+        return text.replace("\\", "/")
 
     def outside_root(path: Path | None) -> bool:
         if path is None:
@@ -1158,18 +1180,27 @@ def _agent_extra_permission_rules(
         return ""
     lines: list[str] = []
     for path in extras:
-        pattern = str(path) + os.sep + "*"
-        quoted = _quote_yaml_single(pattern)
-        lines.extend(
-            [
-                "  - action: external_directory",
-                f"    resource: {quoted}",
-                "    effect: allow",
-                "  - action: read",
-                f"    resource: {quoted}",
-                "    effect: allow",
-            ]
-        )
+        path_text = fmt(path)
+        child_pattern = path_text + "*" if path_text.endswith(sep) else path_text + sep + "*"
+        for pattern in (path_text, child_pattern):
+            quoted = _quote_yaml_single(pattern)
+            for action in actions:
+                lines.extend(
+                    [
+                        f"  - action: {action}",
+                        f"    resource: {quoted}",
+                        "    effect: allow",
+                    ]
+                )
+    for action in actions:
+        for pattern in traversal_patterns:
+            lines.extend(
+                [
+                    f"  - action: {action}",
+                    f"    resource: '{pattern}'",
+                    "    effect: deny",
+                ]
+            )
     return "\n".join(lines)
 
 
@@ -1208,25 +1239,38 @@ def _render_agent_text(
     def replace_placeholder(value: str, placeholder: str, base: str) -> str:
         pattern = _PLACEHOLDER_RE_CACHE.get(placeholder)
         if pattern is None:
-            pattern = re.compile(re.escape(placeholder) + r"((?:\\[^\\\s\"'`|,;:()<>]+)*)")
+            # Consume path segments after the placeholder in either separator
+            # style and including literal template markers such as `<stem>`.
+            # Punctuation delimiters terminate the path; this prevents a
+            # Linux installation from retaining a backslash before `<stem>`.
+            pattern = re.compile(
+                re.escape(placeholder) + r"((?:[\\/][^\\/\s\"'`|,;:()]+)*)"
+            )
             _PLACEHOLDER_RE_CACHE[placeholder] = pattern
 
         def repl(match: re.Match[str]) -> str:
             suffix = match.group(1)
             if not suffix:
                 return base
-            parts = [part for part in suffix.split("\\") if part]
+            parts = [part for part in re.split(r"[\\/]", suffix) if part]
             return base + (sep + sep.join(parts) if parts else "")
 
         return pattern.sub(repl, value)
 
     text = replace_placeholder(text, "{{SDK}}", fmt(sdk_root))
     text = replace_placeholder(text, "{{REPO}}", fmt(source_root))
+    text = replace_placeholder(text, "{{STAGING}}", fmt(config.paths.staging))
+    # The raw legacy template keeps the historical inventory permission
+    # pattern; render it against the configured staging directory so edits
+    # outside the runtime checkout target the centralized user staging area.
+    staging_glob = f"*{config.paths.staging.name}/inventory/*"
+    text = text.replace('"*.cache_staging/inventory/*"', json.dumps(staging_glob, ensure_ascii=False))
     extra = _agent_extra_permission_rules(
         role,
         sdk_root=sdk_root if config.sdk.root is not None else None,
         docs_path=docs_path if (config.sdk.documentation is not None or config.sdk.root is not None) else None,
         samples_path=samples_path if (config.sdk.samples is not None or config.sdk.root is not None) else None,
+        platform_name=platform_name,
     )
     if extra:
         delimiter = "\n---\n"
@@ -2423,7 +2467,7 @@ def _check_agents(
         for token in _FORBIDDEN_MODEL_TOKENS:
             if token in lowered:
                 errors.append({"code": "agent-hardcoded-model", "path": str(path), "role": role, "token": token})
-        if "{{REPO}}" in text or "{{SDK}}" in text:
+        if "{{REPO}}" in text or "{{SDK}}" in text or "{{STAGING}}" in text:
             errors.append({"code": "agent-unresolved-placeholder", "path": str(path), "role": role})
         permissions = fields.get("permissions")
         if not isinstance(permissions, list) or not permissions:
@@ -2475,12 +2519,35 @@ def _check_agents(
             ):
                 if _last_effect(permissions, action, resource) != "deny":
                     errors.append({"code": "agent-orchestrator-permission-boundary", "path": str(path), "action": action, "resource": resource})
-            for delegate in ("msfs-cache-updater", "plan-msfs", "MSFS-Research-SubAgent", "MSFS-Source-Scout", "general"):
+            root_subagent_allows = {
+                str(rule.get("resource"))
+                for rule in permissions
+                if rule.get("action") == "subagent" and rule.get("effect") == "allow"
+            }
+            if root_subagent_allows != {"msfs-cache-updater", "plan-msfs", "MSFS-Research-SubAgent", "general"}:
+                errors.append({"code": "agent-orchestrator-delegate-unexpected", "path": str(path), "allowRules": sorted(root_subagent_allows)})
+            for delegate in ("msfs-cache-updater", "plan-msfs", "MSFS-Research-SubAgent", "general"):
                 if _last_effect(permissions, "subagent", delegate) != "allow":
                     errors.append({"code": "agent-orchestrator-delegate-missing", "path": str(path), "delegate": delegate})
-            for delegate in ("MSFS-Cache-Writer-Subagent", "triage-dump", "build"):
+            for delegate in ("MSFS-Cache-Writer-Subagent", "triage-dump", "build", "MSFS-Source-Scout"):
                 if _last_effect(permissions, "subagent", delegate) != "deny":
                     errors.append({"code": "agent-orchestrator-delegate-unexpected", "path": str(path), "delegate": delegate})
+        if role == "research":
+            research_subagent_allows = {
+                str(rule.get("resource"))
+                for rule in permissions
+                if rule.get("action") == "subagent" and rule.get("effect") == "allow"
+            }
+            if research_subagent_allows != {"MSFS-Source-Scout"}:
+                errors.append({"code": "agent-research-delegate-unexpected", "path": str(path), "allowRules": sorted(research_subagent_allows)})
+            if _last_effect(permissions, "subagent", "MSFS-Source-Scout") != "allow":
+                errors.append({"code": "agent-research-delegate-missing", "path": str(path), "delegate": "MSFS-Source-Scout"})
+            for delegate in (
+                "OpenCode MSFS", "msfs-cache-updater", "MSFS-Cache-Writer-Subagent", "plan-msfs",
+                "triage-dump", "general", "MSFS-Research-SubAgent", "*",
+            ):
+                if _last_effect(permissions, "subagent", delegate) != "deny":
+                    errors.append({"code": "agent-research-delegate-unexpected", "path": str(path), "delegate": delegate})
         present.append(filename)
     if errors:
         issues.extend(
@@ -2653,6 +2720,7 @@ def _installed_runtime_profiles(
 def _check_manifest_consistency(manifest: Mapping[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     issues: list[dict[str, Any]] = []
     errors: list[dict[str, Any]] = []
+    mutable_config: list[str] = []
     files = manifest.get("files")
     if not isinstance(files, list):
         errors.append({"code": "manifest-files-invalid"})
@@ -2665,12 +2733,23 @@ def _check_manifest_consistency(manifest: Mapping[str, Any]) -> tuple[dict[str, 
             if not target.is_file():
                 errors.append({"code": "installed-file-missing", "path": str(target), "component": rec.get("component")})
                 continue
+            if rec.get("component") == "config":
+                # User configuration is mutable: schema, path coherence and
+                # preconditions are checked by the config/health sections; a
+                # legitimate feature-flag edit must not look like runtime tamper.
+                mutable_config.append(str(target))
+                continue
             if _sha256(target.read_bytes()) != rec.get("sha256"):
                 errors.append({"code": "installed-file-mismatch", "path": str(target), "component": rec.get("component")})
     for item in errors:
         issues.append({"code": item.get("code", "manifest-inconsistent"), "component": "consistency", "details": item})
     return (
-        {"status": "error" if errors else "ok", "filesChecked": len(files) if isinstance(files, list) else 0, "issues": errors},
+        {
+            "status": "error" if errors else "ok",
+            "filesChecked": len(files) if isinstance(files, list) else 0,
+            "mutableConfig": sorted(set(mutable_config)),
+            "issues": errors,
+        },
         issues,
     )
 
@@ -2942,6 +3021,8 @@ def health_check(options: InstallOptions) -> dict[str, Any]:
             "agent-orchestrator-permission-boundary",
             "agent-orchestrator-delegate-missing",
             "agent-orchestrator-delegate-unexpected",
+            "agent-research-delegate-missing",
+            "agent-research-delegate-unexpected",
             "agent-triage-plugin-rules",
         )
     ]

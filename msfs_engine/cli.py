@@ -20,6 +20,7 @@ from . import (
     apply as apply_engine,
     approval,
     authority,
+    ingest,
     installer,
     journal,
     ledger,
@@ -29,8 +30,10 @@ from . import (
     validation,
     version_gate,
     views,
+    websearch,
 )
 from .baseline import compute_manifest, verify_manifest
+from . import config as config_mod
 from .config import EngineConfig, load_config
 from .diagnostics import engine_info, module_status
 from .errors import EngineError
@@ -102,6 +105,106 @@ def _cmd_config_check(args: argparse.Namespace) -> dict[str, Any]:
         config=config.to_dict(),
         path_status=path_status,
     )
+
+
+def _cmd_config_roots(args: argparse.Namespace) -> dict[str, Any]:
+    """Read-only resolved filesystem scopes for installed plugin enforcement."""
+    config = load_config(args.config)
+    sdk = config.sdk
+    result = {
+        "sdk": str(sdk.root) if sdk.root is not None else None,
+        "documentation": str(sdk.documentation) if sdk.documentation is not None else None,
+        "samples": str(sdk.samples) if sdk.samples is not None else None,
+        "staging": str(config.paths.staging),
+    }
+    return success_receipt(command="config_roots", result=result)
+
+
+def _cmd_config_set_feature(args: argparse.Namespace) -> dict[str, Any]:
+    raw = str(args.value).strip().lower()
+    if raw in ("on", "true", "enable", "enabled", "1"):
+        enabled = True
+    elif raw in ("off", "false", "disable", "disabled", "0"):
+        enabled = False
+    else:
+        raise EngineError(
+            "E_CLI_ARGUMENT",
+            "feature value must be one of: on/off, true/false, enable/disable",
+            details={"value": args.value},
+            exit_code=2,
+        )
+    result = config_mod.set_feature_flag(args.config, args.feature, enabled)
+    return success_receipt(command="config_set_feature", result=result)
+
+
+def _cmd_config_websearch_readiness(args: argparse.Namespace) -> dict[str, Any]:
+    if args.opencode_config_dir:
+        config_dir = _resolve_arg_path(args.opencode_config_dir)
+    else:
+        xdg = os.environ.get("XDG_CONFIG_HOME")
+        base = Path(os.path.expanduser(xdg)) if xdg else Path.home() / ".config"
+        config_dir = (base / "opencode").resolve(strict=False)
+    directory = _resolve_arg_path(args.directory) if args.directory else Path.cwd().resolve()
+    result = websearch.readiness(config_dir, directory=directory)
+    if args.headless or args.require_websearch:
+        websearch.assert_headless_ready(result, require_websearch=bool(args.require_websearch))
+    return success_receipt(command="config_websearch_readiness", result=result)
+
+
+def _cmd_ingest_recover(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    result = ingest.recover_ingest(
+        config,
+        inventory_path=args.inventory,
+        cleanup=bool(args.cleanup and not args.dry_run),
+    )
+    return success_receipt(command="ingest_recover", result=result)
+
+
+def _cmd_ingest_prepare(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    result = ingest.prepare_dump(config, args.dump, stem=args.stem)
+    return success_receipt(command="ingest_prepare", result=result)
+
+
+def _cmd_ingest_consolidate(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    payload = _read_json_source(args.items, label="inventory items")
+    items = payload.get("items") if isinstance(payload, dict) else payload
+    result = ingest.consolidate_inventory(config, inventory_path=args.inventory, items=items)
+    return success_receipt(command="ingest_consolidate", result=result)
+
+
+def _cmd_ingest_sync(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    result = ingest.sync_inventory(config, inventory_path=args.inventory)
+    return success_receipt(command="ingest_sync", result=result)
+
+
+def _cmd_ingest_resolve(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    result = ingest.record_disposition(
+        config,
+        inventory_path=args.inventory,
+        item_id=args.item_id,
+        disposition=args.disposition,
+        reason=args.reason,
+        result_refs=args.result_ref or None,
+    )
+    return success_receipt(command="ingest_resolve", result=result)
+
+
+def _cmd_ingest_record_receipt(args: argparse.Namespace) -> dict[str, Any]:
+    config = load_config(args.config)
+    result = ingest.record_receipt(
+        config,
+        inventory_path=args.inventory,
+        batch_id=args.batch_id,
+        change_set_id=args.change_set_id,
+        receipt_id=args.receipt_id,
+        item_ids=args.item_id or None,
+    )
+    return success_receipt(command="ingest_record_receipt", result=result)
 
 
 def _cmd_baseline_manifest(args: argparse.Namespace) -> dict[str, Any]:
@@ -750,6 +853,41 @@ def build_parser() -> argparse.ArgumentParser:
     config_check_parser = config_sub.add_parser("check", help="resolve and validate configuration")
     _add_config_option(config_check_parser, suppress_default=True)
     config_check_parser.set_defaults(handler=_cmd_config_check)
+    config_roots_parser = config_sub.add_parser(
+        "roots",
+        help="show resolved read-only SDK/documentation/samples/staging roots",
+    )
+    _add_config_option(config_roots_parser, suppress_default=True)
+    config_roots_parser.set_defaults(handler=_cmd_config_roots)
+    config_feature_parser = config_sub.add_parser(
+        "set-feature",
+        help="enable or disable a documented feature flag in an existing engine configuration",
+    )
+    _add_config_option(config_feature_parser, suppress_default=True)
+    config_feature_parser.add_argument("feature", help="feature flag name from the configuration schema")
+    config_feature_parser.add_argument("value", help="on/off (also true/false, enable/disable)")
+    config_feature_parser.set_defaults(handler=_cmd_config_set_feature)
+    config_websearch_parser = config_sub.add_parser(
+        "websearch-readiness",
+        help="read-only Web Search config readiness/preflight for OpenCode V2",
+    )
+    config_websearch_parser.add_argument(
+        "--opencode-config-dir", metavar="PATH", default=None, help="OpenCode global config directory"
+    )
+    config_websearch_parser.add_argument(
+        "--directory", metavar="PATH", default=None, help="OpenCode location/project directory (default: cwd)"
+    )
+    config_websearch_parser.add_argument(
+        "--headless",
+        action="store_true",
+        help="fail closed for absent/invalid provider configuration that would trigger an interactive form",
+    )
+    config_websearch_parser.add_argument(
+        "--require-websearch",
+        action="store_true",
+        help="fail unless an explicit websearch.provider is configured",
+    )
+    config_websearch_parser.set_defaults(handler=_cmd_config_websearch_readiness)
 
     baseline_parser = subparsers.add_parser("baseline", help="read-only baseline commands")
     baseline_sub = baseline_parser.add_subparsers(dest="baseline_command", required=True)
@@ -977,6 +1115,72 @@ def build_parser() -> argparse.ArgumentParser:
     ledger_summary.add_argument("--limit", type=int, default=50, help="recent event limit (default 50)")
     ledger_summary.set_defaults(handler=_cmd_ledger_summary)
 
+
+    ingest_parser = subparsers.add_parser(
+        "ingest", help="engine-managed dump-ingestion workflow, recovery state and safe cleanup"
+    )
+    ingest_sub = ingest_parser.add_subparsers(dest="ingest_command", required=True)
+    ingest_recover_parser = ingest_sub.add_parser(
+        "recover", help="classify inventory artifacts, applied receipts and pending operations; optionally clean up safely"
+    )
+    _add_config_option(ingest_recover_parser, suppress_default=True)
+    ingest_recover_parser.add_argument(
+        "--inventory", metavar="PATH", default=None, help="staged inventory path inside configured staging"
+    )
+    ingest_recover_parser.add_argument(
+        "--cleanup",
+        action="store_true",
+        help="remove transient staging files only when computed workflow state proves cleanup safe",
+    )
+    ingest_recover_parser.add_argument(
+        "--dry-run", action="store_true", help="report recovery/cleanup state without deleting anything"
+    )
+    ingest_recover_parser.set_defaults(handler=_cmd_ingest_recover)
+
+    ingest_prepare_parser = ingest_sub.add_parser(
+        "prepare", help="run canonical dump shaping utilities and create the staged inventory atomically"
+    )
+    _add_config_option(ingest_prepare_parser, suppress_default=True)
+    ingest_prepare_parser.add_argument("--dump", required=True, metavar="PATH", help="raw dump path (read-only)")
+    ingest_prepare_parser.add_argument("--stem", default=None, help="inventory/extract stem (default: dump basename)")
+    ingest_prepare_parser.set_defaults(handler=_cmd_ingest_prepare)
+
+    ingest_consolidate_parser = ingest_sub.add_parser(
+        "consolidate", help="write Updater-selected semantic items with engine ids, refs and cache candidates"
+    )
+    _add_config_option(ingest_consolidate_parser, suppress_default=True)
+    ingest_consolidate_parser.add_argument("--inventory", default=None, metavar="PATH")
+    ingest_consolidate_parser.add_argument("--items", required=True, metavar="PATH", help="JSON items array or {'items': [...]} file or '-'")
+    ingest_consolidate_parser.set_defaults(handler=_cmd_ingest_consolidate)
+
+    ingest_sync_parser = ingest_sub.add_parser(
+        "sync", help="reconcile inventory state atomically and identify the ready batch/flush"
+    )
+    _add_config_option(ingest_sync_parser, suppress_default=True)
+    ingest_sync_parser.add_argument("--inventory", default=None, metavar="PATH")
+    ingest_sync_parser.set_defaults(handler=_cmd_ingest_sync)
+
+    ingest_resolve_parser = ingest_sub.add_parser(
+        "resolve", help="record an explicit semantically motivated drop/no-mutation disposition"
+    )
+    _add_config_option(ingest_resolve_parser, suppress_default=True)
+    ingest_resolve_parser.add_argument("--inventory", default=None, metavar="PATH")
+    ingest_resolve_parser.add_argument("--item-id", required=True, metavar="ID")
+    ingest_resolve_parser.add_argument("--disposition", required=True, choices=sorted(ingest._DISPOSITIONS))
+    ingest_resolve_parser.add_argument("--reason", required=True, help="traceable semantic reason")
+    ingest_resolve_parser.add_argument("--result-ref", action="append", default=[], metavar="REF")
+    ingest_resolve_parser.set_defaults(handler=_cmd_ingest_resolve)
+
+    ingest_receipt_parser = ingest_sub.add_parser(
+        "record-receipt", help="associate a verified completed Writer receipt with the engine batch"
+    )
+    _add_config_option(ingest_receipt_parser, suppress_default=True)
+    ingest_receipt_parser.add_argument("--inventory", default=None, metavar="PATH")
+    ingest_receipt_parser.add_argument("--batch-id", required=True, metavar="ID")
+    ingest_receipt_parser.add_argument("--change-set-id", default=None, metavar="ID")
+    ingest_receipt_parser.add_argument("--receipt-id", default=None, metavar="ID")
+    ingest_receipt_parser.add_argument("--item-id", action="append", default=[], metavar="ID")
+    ingest_receipt_parser.set_defaults(handler=_cmd_ingest_record_receipt)
 
     install_parser = subparsers.add_parser(
         "install", help="install, update or migrate OpenCode MSFS (agents, plugin, config)"

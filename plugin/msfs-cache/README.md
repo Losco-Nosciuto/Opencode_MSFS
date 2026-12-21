@@ -9,8 +9,11 @@ asynchronous child processes with structured stdin/stdout.
 
 ## Files
 
-- `index.ts` — OpenCode V2 `Plugin.define` entrypoint.
+- `index.ts` — OpenCode V2 `Plugin.define` entrypoint; registers the
+  filesystem guard hooks, startup reconciliation, permission-evaluate hook and
+  runtime event subscription.
 - `runtime.mjs` — async engine runner, manifest loader, runtime chain guard,
+  filesystem scope guard/transactional session grants and TTL recovery,
   cancellation/timeout handling, hook/ledger adapter.
 - `permission-profiles.json` — generated from `msfs_engine.tooling` for M6
   agent-profile application; original agents are not modified in M5.
@@ -47,12 +50,18 @@ usable for administration and tests.
 
 ## Tools and capability actions
 
-The normative catalog lives in `msfs_engine/tooling.py` (`schema tools`).
-Tool names are unprefixed (`cache_lookup`, `cache_apply_ordinary`,
-`cache_apply_structural`, `result_submit`, ...); permission actions use the
-approved `msfs_*` names (`msfs_cache_lookup`, `msfs_result_submit`,
-`msfs_cache_apply_ordinary`, `msfs_cache_apply_structural`,
-`msfs_authority_register`, ...). Matrix constraints enforced by manifest policy:
+The normative catalog lives in `msfs_engine/tooling.py` (`schema tools`):
+**17 tools** with complete typed input schemas projected from
+`msfs_engine/schema.py` (result/change-set/structural contracts,
+`cacheObservations`, statuses, typed operations and metadata). Agent-facing
+validation tools `validate_payload`/`validate_preconditions` are intentionally
+absent; direct submit/apply return structured fixable errors, while the CLI
+admin validation commands remain available. Tool names are unprefixed
+(`cache_lookup`, `cache_apply_ordinary`, `cache_apply_structural`,
+`result_submit`, ...); permission actions use the approved `msfs_*` names
+(`msfs_cache_lookup`, `msfs_result_submit`, `msfs_cache_apply_ordinary`,
+`msfs_cache_apply_structural`, `msfs_authority_register`, ...). Matrix
+constraints enforced by manifest policy:
 
 - `cache_lookup` / `entry_get`: `msfs_cache_lookup` for Orchestrator, Updater,
   Planner, Research, Source Scout and Writer; denied for Triage/`general`.
@@ -66,6 +75,55 @@ approved `msfs_*` names (`msfs_cache_lookup`, `msfs_result_submit`,
   Scout (`scout-result`).
 - Recovery/authority diagnostics/recovery remain role/chain constrained; `general`
   and Triage receive deny rules for all cache plugin actions.
+- `cache_recover` and `ingest_recover` are Updater capabilities (direct or
+  under Orchestrator): `ingest_recover` is the single engine-owned
+  dump-ingestion workflow service with typed operations `prepare`,
+  `consolidate`, `sync`, `resolve`, `record_receipt` and default `recover`
+  (state reconstruction plus safe cleanup only when the engine proves it).
+- `root_search` / `msfs_root_search`: Research, Scout and Planner only;
+  deterministic bounded read-only `content`/`files` search strictly within
+  configured SDK/documentation/samples roots. Options include `root`, `path`,
+  `include`, `caseSensitive`, `maxResults`, `maxFileBytes` and `maxTotalBytes`.
+  Matches return `path` as the resolved absolute file path directly usable by
+  `read`, plus `root`/`relativePath` (and `line`/`snippet` for content).
+  Overlapping roots are deduplicated ancestor-first, configured-root symlinks
+  resolve consistently, and absolute/traversal/NUL paths or symlink escapes are
+  rejected/skipped. Research/Scout built-in `glob`/`grep` remain final-deny
+  because the runtime permission resource for those actions is the query
+  pattern, not a target path; use `root_search` then `read` the returned path.
+  Planner preserves workspace `glob`/`grep` and uses `root_search` for
+  configured roots.
+
+## Filesystem capability guard
+
+The plugin setup loads resolved configured roots via the read-only CLI
+`python -m msfs_engine config roots` (`MSFS_ENGINE_CONFIG`/installed
+`engine.json`). The guard enforces role scopes: Research/Scout SDK/docs/
+samples; Updater REPO (`engineRoot`) + staging; Planner workspace + configured
+roots; Orchestrator workspace; Writer no filesystem access (plugin tools only).
+Realpath/tilde and symlink containment reject unauthorized host paths,
+traversal and symlink escapes, and preserve Orchestrator/Planner workspace
+access. Configured roots outside the workspace are authorized by the exact
+frontmatter root/`root/*` rules; for configured-root targets inside the
+workspace the guard appends only an **exact** workspace-relative session `read`
+allow (never wildcard/suffix patterns or same-named unrelated paths).
+
+Session grants are transactional because OpenCode applies `metadata` then
+`permissions` sequentially: grant writes ledger metadata first, then the exact
+permission rule (with verification/rollback), while revocation removes the
+permission rule first and ledger metadata second. Failures retain
+pending/releasing state and retry through permission evaluation, lifecycle/tool
+events, TTL timers and startup reconciliation. Startup reconciliation scans
+active and archived sessions before tools are exposed and removes only rules
+owned by the plugin ledger, preserving unrelated user rules and metadata; list
+failures remain visible and are retried. Permission evaluation expires stale
+grants before allowing and forces `deny` for stale/removed grants or failed
+cleanup; agent switches (`session.agent.selected` and role mismatch checks)
+release grants, and TTL/retry timers are unref'd and cleared on shutdown. A hard
+SIGKILL can leave ledger-only state (no authority) or ledger+rule until the
+next startup reconciliation; ordered writes never create a rule without ledger
+ownership. The full design and residual notes are in
+`docs/M9_12_01_FILESYSTEM_CAPABILITY_CLOSURE.md`.
 
 `ctx.permission.assert` runs before the guard and engine. Runtime identity comes
 only from `context.sessionID/agent/messageID/id` and `ctx.session.get`; fields

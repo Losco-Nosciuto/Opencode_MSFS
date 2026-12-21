@@ -544,6 +544,13 @@ class SchemaContractTests(unittest.TestCase):
         scout_bad["findings"] = [_finding(claim_field="claim")]
         result = schema.validate_draft(scout_bad, "scout-result")
         self.assertIn("E_SCHEMA_VALUE", _codes(result))
+        # M9.03: an explicitly incomplete scout-result may preserve verified
+        # partial findings together with limitations; it is never complete.
+        scout_partial = copy.deepcopy(scout_bad)
+        scout_partial["outcome"] = "incomplete"
+        scout_partial["limitations"] = ["Partial findings only; assigned rung not finished."]
+        result = schema.validate_draft(scout_partial, "scout-result")
+        self.assertTrue(result["ok"], msg=result["errors"])
         scout_empty = copy.deepcopy(scout_failed)
         scout_empty["outcome"] = "findings"
         result = schema.validate_draft(scout_empty, "scout-result")

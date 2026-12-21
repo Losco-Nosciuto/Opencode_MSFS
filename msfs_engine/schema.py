@@ -599,7 +599,7 @@ def _validate_status_pair(
                     allowed=sorted(allowed),
                 )
             )
-    if len(status_values) != len(set(status_values)):
+    if all(isinstance(value, str) for value in status_values) and len(status_values) != len(set(status_values)):
         errors.append(_issue("E_STATUS_MISMATCH", f"{path}.statusValues", "duplicate status values"))
     if status is None:
         if require_non_null:
@@ -615,7 +615,20 @@ def _validate_status_pair(
     tokens: list[str] = []
     for match in _BACKTICK_RE.finditer(status):
         token = match.group(1)
-        if token in allowed and token not in tokens:
+        if token not in allowed:
+            # Descriptive backticks in explanatory status text are legacy-valid;
+            # only tokens matching the guide status vocabulary are status values.
+            continue
+        if token in tokens:
+            errors.append(
+                _issue(
+                    "E_STATUS_MISMATCH",
+                    f"{path}.status",
+                    "duplicate allowed status value in status expression",
+                    value=token,
+                )
+            )
+        else:
             tokens.append(token)
     if not tokens:
         if not (allow_empty and status_values == []):
@@ -624,6 +637,9 @@ def _validate_status_pair(
                     "E_STATUS_MISMATCH",
                     f"{path}.status",
                     "status must contain at least one backticked allowed status value",
+                    actualStatus=status,
+                    allowedStatusValues=sorted(allowed),
+                    canonicalExample="`" + sorted(allowed)[0] + "`" if allowed else None,
                 )
             )
         return
@@ -1636,7 +1652,9 @@ def _validate_scout_result(payload: dict[str, Any], errors: list[dict[str, Any]]
     if isinstance(outcome, str) and isinstance(findings, list):
         if outcome == "findings" and not findings:
             errors.append(_issue("E_SCHEMA_REQUIRED", "$.findings", "outcome=findings requires at least one finding"))
-        if outcome != "findings" and findings:
+        # Verified partial findings may be preserved when the assigned check is
+        # unfinished (`incomplete`), but outcome must remain explicitly partial.
+        if outcome not in ("findings", "incomplete") and findings:
             errors.append(
                 _issue(
                     "E_SCHEMA_VALUE",
@@ -1853,6 +1871,37 @@ def _validation_result(mode: str, contract: str | None, errors: list[dict[str, A
     }
 
 
+def render_status_values(status_values: Iterable[str]) -> str:
+    """Render the canonical backticked status expression for an ordered enum list."""
+    return " + ".join(f"`{value}`" for value in status_values)
+
+
+def normalize_result_submit_draft(draft: Mapping[str, Any]) -> dict[str, Any]:
+    """Apply the explicit structured-status input form without repairing legacy status.
+
+    Tool callers may omit a finding's legacy ``status`` string and provide only the
+    ordered enum ``statusValues``. In that structured form the canonical backticked
+    status expression is generated deterministically before the unchanged contract
+    validator seals the artifact. Any explicitly supplied ``status`` value is left
+    untouched so malformed/incompatible legacy representations still fail closed.
+    """
+    normalized = copy.deepcopy(dict(draft))
+    findings = normalized.get("findings")
+    if not isinstance(findings, list):
+        return normalized
+    for finding in findings:
+        if not isinstance(finding, dict) or "status" in finding:
+            continue
+        status_values = finding.get("statusValues")
+        if (
+            isinstance(status_values, list)
+            and status_values
+            and all(isinstance(value, str) and value for value in status_values)
+        ):
+            finding["status"] = render_status_values(status_values)
+    return normalized
+
+
 def validate_draft(
     payload: Any,
     contract: str | None = None,
@@ -2054,6 +2103,592 @@ def validate_payload(
     if mode == "draft":
         return validate_draft(payload, contract, guide=guide)
     return validate_envelope(payload, contract, guide=guide)
+
+
+# ---------------------------------------------------------------------------
+# Typed JSON Schema projections derived from the authoritative contract rules.
+# The same functions feed tooling/plugin input schemas so agents see complete
+# drafts without a second hand-maintained schema copy.
+
+_UUID_PATTERN = r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+_DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}$"
+
+
+def _js_string(*, min_length: int | None = None, pattern: str | None = None, description: str | None = None) -> dict[str, Any]:
+    result: dict[str, Any] = {"type": "string"}
+    if min_length is not None:
+        result["minLength"] = int(min_length)
+    if pattern is not None:
+        result["pattern"] = pattern
+    if description is not None:
+        result["description"] = description
+    return result
+
+
+def _js_nullable(schema_obj: Mapping[str, Any]) -> dict[str, Any]:
+    result = copy.deepcopy(dict(schema_obj))
+    result["type"] = [result["type"], "null"]
+    return result
+
+
+def _js_object(
+    properties: Mapping[str, Any],
+    required: list[str] | tuple[str, ...] = (),
+    *,
+    description: str | None = None,
+    additional: bool = False,
+) -> dict[str, Any]:
+    result: dict[str, Any] = {
+        "type": "object",
+        "properties": copy.deepcopy(dict(properties)),
+        "required": list(required),
+        "additionalProperties": bool(additional),
+    }
+    if description is not None:
+        result["description"] = description
+    return result
+
+
+def _js_any_of(variants: list[Mapping[str, Any]]) -> dict[str, Any]:
+    return {"anyOf": [copy.deepcopy(dict(variant)) for variant in variants]}
+
+
+def _js_enum(values: Iterable[str]) -> dict[str, Any]:
+    return {"type": "string", "enum": list(values)}
+
+
+def _uuid_schema() -> dict[str, Any]:
+    return _js_string(pattern=_UUID_PATTERN)
+
+
+def _date_schema() -> dict[str, Any]:
+    return _js_string(pattern=_DATE_PATTERN)
+
+
+def _trail_row_schema() -> dict[str, Any]:
+    return _js_object(
+        {"date": _date_schema(), "summary": _js_string(min_length=1)},
+        ("date", "summary"),
+    )
+
+
+def _related_item_schema() -> dict[str, Any]:
+    return _js_object(
+        {"entryId": _uuid_schema(), "note": _js_string(min_length=1)},
+        ("entryId", "note"),
+    )
+
+
+def _updated_schema() -> dict[str, Any]:
+    return _js_object(
+        {"date": _date_schema(), "note": _js_string(min_length=1)},
+        ("date", "note"),
+    )
+
+
+def _entry_fields_schema(guide: Mapping[str, Any]) -> dict[str, Any]:
+    confidence = guide_confidence_values(guide)
+    statuses = guide_status_values(guide)
+    field_map = guide_field_map(guide)
+    return {
+        "id": _uuid_schema(),
+        "title": _js_string(min_length=1),
+        "kind": _js_enum(guide_kinds(guide)),
+        "claim": _js_string(min_length=1),
+        "status": {
+            "type": ["string", "null"],
+            "description": "Status expression with backticked statusValues from "
+            + ", ".join(f"`{value}`" for value in statuses),
+        },
+        "statusValues": {
+            "type": "array",
+            "items": _js_enum(statuses),
+        },
+        "confidence": {
+            "type": ["string", "null"],
+            "enum": list(confidence) + [None],
+        },
+        "sources": {"type": "array", "items": _js_string(min_length=1)},
+        "user": _js_nullable(_js_string(min_length=1)),
+        "added": _js_nullable(_date_schema()),
+        "updated": _js_any_of([_updated_schema(), {"type": "null"}]),
+        "resolved": _js_nullable(_date_schema()),
+        "supersedes": {"type": "array", "items": _uuid_schema()},
+        "related": {"type": "array", "items": _related_item_schema()},
+        "tags": {"type": "array", "items": _js_string(min_length=1)},
+        "_notes": _js_nullable(_js_string(min_length=0)),
+    }
+
+
+def entry_json_schema(
+    guide: Mapping[str, Any] | str | Path | None = None,
+    *,
+    require_id: bool = False,
+    allow_authority_claim: bool = False,
+) -> dict[str, Any]:
+    """Typed schema for one cache entry draft (insert/new/merge)."""
+    guide_obj = load_guide(guide) if not isinstance(guide, Mapping) else guide
+    properties = _entry_fields_schema(guide_obj)
+    if allow_authority_claim:
+        properties["claim"] = _js_any_of(
+            [
+                _js_string(min_length=1),
+                _js_object({"fromAuthority": _js_string(min_length=1)}, ("fromAuthority",)),
+            ]
+        )
+        properties["claim"]["description"] = "Exact claim string or {\"fromAuthority\":\"<authorityRef>\"} for Contract-A operations."
+    required = [name for name in guide_required_fields(guide_obj) if name != "id" or require_id]
+    if not require_id and "id" in properties:
+        properties.pop("id")
+    return _js_object(properties, required)
+
+
+def entry_changes_json_schema(
+    guide: Mapping[str, Any] | str | Path | None = None,
+    *,
+    allow_authority_claim: bool = False,
+    require_updated: bool = True,
+) -> dict[str, Any]:
+    guide_obj = load_guide(guide) if not isinstance(guide, Mapping) else guide
+    base = _entry_fields_schema(guide_obj)
+    mutable_names = (
+        "claim",
+        "status",
+        "statusValues",
+        "confidence",
+        "sources",
+        "user",
+        "updated",
+        "resolved",
+        "supersedes",
+        "related",
+        "tags",
+        "_notes",
+    )
+    properties = {name: base[name] for name in mutable_names}
+    if allow_authority_claim:
+        properties["claim"] = _js_any_of(
+            [
+                _js_string(min_length=1),
+                _js_object({"fromAuthority": _js_string(min_length=1)}, ("fromAuthority",)),
+            ]
+        )
+    return _js_object(properties, ("updated",) if require_updated else ())
+
+
+def operation_json_schema(
+    op_type: str,
+    guide: Mapping[str, Any] | str | Path | None = None,
+) -> dict[str, Any]:
+    guide_obj = load_guide(guide) if not isinstance(guide, Mapping) else guide
+    entry_schema = entry_json_schema(guide_obj, require_id=False, allow_authority_claim=True)
+    entry_schema_plain = entry_json_schema(guide_obj, require_id=False, allow_authority_claim=False)
+    update_changes = entry_changes_json_schema(guide_obj, allow_authority_claim=True, require_updated=True)
+    owning_changes = entry_changes_json_schema(guide_obj, allow_authority_claim=False, require_updated=False)
+    if op_type == "entry.insert":
+        return _js_object(
+            {
+                "type": {"const": op_type},
+                "category": _js_string(min_length=1),
+                "insertAfterId": _js_any_of([_uuid_schema(), {"type": "null"}]),
+                "authorityRef": _js_string(min_length=1),
+                "approvalRef": _js_string(min_length=1),
+                "entry": entry_schema,
+            },
+            ("type", "category", "entry"),
+        )
+    if op_type == "entry.update":
+        return _js_object(
+            {
+                "type": {"const": op_type},
+                "entryId": _uuid_schema(),
+                "changes": update_changes,
+                "authorityRef": _js_string(min_length=1),
+            },
+            ("type", "entryId", "changes"),
+        )
+    if op_type == "entry.merge":
+        return _js_object(
+            {
+                "type": {"const": op_type},
+                "supersedes": {"type": "array", "items": _uuid_schema(), "minItems": 1},
+                "newEntry": entry_schema_plain,
+            },
+            ("type", "supersedes", "newEntry"),
+        )
+    if op_type == "crossReference.add":
+        return _js_object(
+            {"type": {"const": op_type}, "entryId": _uuid_schema(), "category": _js_string(min_length=1)},
+            ("type", "entryId", "category"),
+        )
+    if op_type == "related.add":
+        return _js_object(
+            {
+                "type": {"const": op_type},
+                "entryId": _uuid_schema(),
+                "targetEntryId": _uuid_schema(),
+                "note": _js_string(min_length=1),
+            },
+            ("type", "entryId", "targetEntryId", "note"),
+        )
+    if op_type == "openQuestion.resolve":
+        statuses = guide_status_values(guide_obj)
+        confidence = guide_confidence_values(guide_obj)
+        resolution = _js_object(
+            {
+                "status": {"type": "string", "description": "Backticked status value from " + ", ".join(f"`{v}`" for v in statuses)},
+                "statusValues": {"type": "array", "items": _js_enum(statuses)},
+                "sources": {"type": "array", "items": _js_string(min_length=1)},
+                "resolved": _date_schema(),
+                "confidence": {"type": ["string", "null"], "enum": list(confidence) + [None]},
+                "_notes": _js_nullable(_js_string(min_length=0)),
+            },
+            ("status", "statusValues", "sources", "resolved", "confidence"),
+        )
+        owning = _js_object(
+            {"entryId": _uuid_schema(), "changes": owning_changes}, ("entryId", "changes")
+        )
+        return _js_object(
+            {
+                "type": {"const": op_type},
+                "questionId": _uuid_schema(),
+                "resolution": resolution,
+                "owningEntryUpdate": owning,
+            },
+            ("type", "questionId", "resolution"),
+        )
+    if op_type == "entry.retitle":
+        return _js_object(
+            {
+                "type": {"const": op_type},
+                "entryId": _uuid_schema(),
+                "title": _js_string(min_length=1),
+                "approvalRef": _js_string(min_length=1),
+            },
+            ("type", "entryId", "title"),
+        )
+    if op_type == "category.add":
+        return _js_object(
+            {
+                "type": {"const": op_type},
+                "title": _js_string(min_length=1),
+                "afterCategory": _js_any_of([_js_string(min_length=1), {"type": "null"}]),
+                "reserved": _js_any_of([_js_string(min_length=1), {"type": "null"}]),
+                "approvalRef": _js_string(min_length=1),
+            },
+            ("type", "title"),
+        )
+    if op_type == "category.rename":
+        return _js_object(
+            {
+                "type": {"const": op_type},
+                "categoryNumber": {"type": "integer", "minimum": 1},
+                "title": _js_string(min_length=1),
+                "approvalRef": _js_string(min_length=1),
+            },
+            ("type", "categoryNumber", "title"),
+        )
+    if op_type == "category.reorder":
+        return _js_object(
+            {
+                "type": {"const": op_type},
+                "order": {"type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 1},
+                "approvalRef": _js_string(min_length=1),
+            },
+            ("type", "order"),
+        )
+    if op_type == "category.remove":
+        return _js_object(
+            {
+                "type": {"const": op_type},
+                "categoryNumber": {"type": "integer", "minimum": 1},
+                "approvalRef": _js_string(min_length=1),
+            },
+            ("type", "categoryNumber"),
+        )
+    raise EngineError("E_CONTRACT_UNKNOWN", f"unknown operation type: {op_type!r}")
+
+
+def operations_json_schema(
+    kinds: Iterable[str],
+    guide: Mapping[str, Any] | str | Path | None = None,
+) -> dict[str, Any]:
+    return {
+        "type": "array",
+        "minItems": 1,
+        "items": _js_any_of([operation_json_schema(op_type, guide) for op_type in kinds]),
+    }
+
+
+def change_set_json_schema(guide: Mapping[str, Any] | str | Path | None = None) -> dict[str, Any]:
+    guide_obj = load_guide(guide) if not isinstance(guide, Mapping) else guide
+    return _js_object(
+        {
+            "contract": {"const": "change-set"},
+            "draftVersion": {"const": DRAFT_VERSION},
+            "sourceContracts": {
+                "type": "array",
+                "minItems": 1,
+                "items": _js_enum(ALLOWED_SOURCE_CONTRACTS),
+            },
+            "viewRef": _js_string(min_length=1),
+            "date": _date_schema(),
+            "editionTrail": {"type": "array", "items": _trail_row_schema()},
+            "operations": operations_json_schema(ORDINARY_OPERATION_TYPES, guide_obj),
+            "decisions": {
+                "type": "array",
+                "items": _js_object(
+                    {"operation": _js_enum(ALL_OPERATION_TYPES), "reason": _js_string(min_length=1)},
+                    ("operation", "reason"),
+                ),
+            },
+            "authorityRef": {"type": "array", "items": _js_string(min_length=1)},
+            "approvalRef": {"type": "array", "maxItems": 0},
+        },
+        (
+            "contract",
+            "draftVersion",
+            "sourceContracts",
+            "viewRef",
+            "date",
+            "editionTrail",
+            "operations",
+            "decisions",
+            "authorityRef",
+            "approvalRef",
+        ),
+    )
+
+
+def structural_request_json_schema(guide: Mapping[str, Any] | str | Path | None = None) -> dict[str, Any]:
+    guide_obj = load_guide(guide) if not isinstance(guide, Mapping) else guide
+    return _js_object(
+        {
+            "contract": {"const": "structural-request"},
+            "draftVersion": {"const": DRAFT_VERSION},
+            "approvalRef": _js_string(min_length=1),
+            "editionTrail": {"type": "array", "items": _trail_row_schema()},
+            "operations": operations_json_schema(STRUCTURAL_OPERATION_TYPES, guide_obj),
+        },
+        ("contract", "draftVersion", "approvalRef", "editionTrail", "operations"),
+    )
+
+
+def _evidence_item_json_schema() -> dict[str, Any]:
+    return _js_object(
+        {
+            "source": _js_string(min_length=1),
+            "snippet": _js_string(min_length=1),
+            "rung": _js_enum(ALLOWED_RUNGS),
+        },
+        ("source", "snippet"),
+    )
+
+
+def _finding_json_schema(
+    guide: Mapping[str, Any],
+    *,
+    claim_field: str,
+) -> dict[str, Any]:
+    statuses = guide_status_values(guide)
+    confidence = guide_confidence_values(guide)
+    return _js_object(
+        {
+            claim_field: _js_string(min_length=1),
+            "evidence": {"type": "array", "items": _evidence_item_json_schema()},
+            "statusValues": {
+                "type": "array",
+                "minItems": 1,
+                "items": _js_enum(statuses),
+                "description": (
+                    "Preferred structured ordered status enum (non-empty): provide the allowed "
+                    "status value(s) here; omit legacy status and the engine deterministically "
+                    "renders the canonical backticked status expression for the sealed artifact. "
+                    "Explanatory qualifiers belong in notes/limitations, not in status."
+                ),
+            },
+            "status": {
+                "type": "string",
+                "pattern": "`",
+                "description": (
+                    "Optional legacy explicit Markdown status expression; if provided it must contain "
+                    "the backticked values from statusValues in the same order and is validated strictly, "
+                    "never repaired or rewritten. Prefer omitting status and using statusValues alone."
+                ),
+            },
+            "confidence": {"type": ["string", "null"], "enum": list(confidence) + [None]},
+            "notes": {"type": "string"},
+            "flags": {"type": "array", "items": _js_enum(FINDING_FLAGS)},
+        },
+        (claim_field, "evidence", "statusValues", "confidence", "notes"),
+    )
+
+
+def _observation_json_schema() -> dict[str, Any]:
+    return _js_object(
+        {
+            "entryId": _uuid_schema(),
+            "title": _js_string(min_length=1),
+            "match": {"type": "string"},
+            "relation": {"type": "string"},
+            "notes": {"type": "string"},
+        },
+        ("entryId",),
+        description="Cache observation referencing an existing entry UUID; allowed optional fields: title, match, relation, notes.",
+    )
+
+
+def _contradiction_json_schema(guide: Mapping[str, Any]) -> dict[str, Any]:
+    return _js_object(
+        {
+            "description": _js_string(min_length=1),
+            "evidence": {"type": "array", "items": _evidence_item_json_schema()},
+            "notes": {"type": "string"},
+        },
+        ("description",),
+    )
+
+
+def research_result_json_schema(guide: Mapping[str, Any] | str | Path | None = None) -> dict[str, Any]:
+    guide_obj = load_guide(guide) if not isinstance(guide, Mapping) else guide
+    return _js_object(
+        {
+            "contract": {"const": "research-result"},
+            "draftVersion": {"const": DRAFT_VERSION},
+            "requestRef": _js_string(min_length=1),
+            "findings": {
+                "type": "array",
+                "items": _finding_json_schema(guide_obj, claim_field="claimDraft"),
+            },
+            "contradictions": {
+                "type": "array",
+                "items": _contradiction_json_schema(guide_obj),
+            },
+            "cacheObservations": {
+                "type": "array",
+                "items": _observation_json_schema(),
+                "description": "Optional cache observations; each item requires entryId (UUID) and accepts title, match, relation, notes.",
+            },
+            "limitations": {"type": "array", "items": _js_string(min_length=1)},
+            "openQuestionCandidates": {
+                "type": "array",
+                "items": _js_object(
+                    {"question": _js_string(min_length=1), "notes": {"type": "string"}},
+                    ("question",),
+                ),
+            },
+            "scoutRefs": {"type": "array", "items": _js_string(min_length=1)},
+        },
+        ("contract", "draftVersion", "requestRef", "findings", "contradictions", "cacheObservations", "limitations"),
+    )
+
+
+def scout_result_json_schema(guide: Mapping[str, Any] | str | Path | None = None) -> dict[str, Any]:
+    guide_obj = load_guide(guide) if not isinstance(guide, Mapping) else guide
+    return _js_object(
+        {
+            "contract": {"const": "scout-result"},
+            "draftVersion": {"const": DRAFT_VERSION},
+            "requestRef": _js_string(min_length=1),
+            "sourceRung": _js_enum(ALLOWED_RUNGS),
+            "outcome": _js_enum(SCOUT_OUTCOMES),
+            "findings": {
+                "type": "array",
+                "items": _finding_json_schema(guide_obj, claim_field="claim"),
+            },
+            "contradictionsWithinSource": {
+                "type": "array",
+                "items": _contradiction_json_schema(guide_obj),
+            },
+            "limitations": {"type": "array", "items": _js_string(min_length=1)},
+        },
+        (
+            "contract",
+            "draftVersion",
+            "requestRef",
+            "sourceRung",
+            "outcome",
+            "findings",
+            "contradictionsWithinSource",
+            "limitations",
+        ),
+    )
+
+
+def result_submit_input_schema(guide: Mapping[str, Any] | str | Path | None = None) -> dict[str, Any]:
+    nullable_string = _js_nullable(_js_string(min_length=1))
+    metadata = _js_object(
+        {
+            "workItemId": nullable_string,
+            "requestId": nullable_string,
+            "evidenceId": nullable_string,
+            "versionGateRef": nullable_string,
+            "evidenceRef": _js_any_of(
+                [
+                    _js_string(min_length=1),
+                    {"type": "array", "minItems": 1, "items": _js_string(min_length=1)},
+                ]
+            ),
+            "guideVersion": _js_any_of(
+                [
+                    {"type": "integer"},
+                    _js_string(min_length=1),
+                ]
+            ),
+            "schemaVersion": _js_any_of(
+                [
+                    {"type": "integer"},
+                    _js_string(min_length=1),
+                ]
+            ),
+        },
+        description="Optional envelope metadata; utility-generated keys are rejected by the engine.",
+    )
+    return _js_object(
+        {
+            "draft": _js_any_of(
+                [research_result_json_schema(guide), scout_result_json_schema(guide)]
+            ),
+            "metadata": metadata,
+        },
+        ("draft",),
+    )
+
+
+def update_request_json_schema() -> dict[str, Any]:
+    return _js_object(
+        {
+            "contract": {"const": "update-request"},
+            "draftVersion": {"const": DRAFT_VERSION},
+            "requestedContract": {"const": "A"},
+            "scope": _js_string(min_length=1),
+            "objective": _js_string(min_length=1),
+            "inputSources": {"type": "array", "items": _js_string(min_length=1)},
+            "authority": _js_object(
+                {
+                    "authorityRef": _js_string(min_length=1),
+                    "exactClaim": _js_string(min_length=1),
+                    "flaggedConflicts": {"type": "array", "items": _js_string(min_length=1)},
+                },
+                ("authorityRef", "exactClaim"),
+            ),
+        },
+        ("contract", "draftVersion", "requestedContract", "scope", "authority"),
+    )
+
+
+def source_evidence_json_schema() -> dict[str, Any]:
+    return _js_object(
+        {
+            "contract": {"const": "source-evidence"},
+            "draftVersion": {"const": DRAFT_VERSION},
+            "locator": _js_string(min_length=1),
+            "rung": _js_enum(ALLOWED_RUNGS),
+            "snippet": _js_string(min_length=1),
+            "notes": {"type": "string"},
+        },
+        ("contract", "draftVersion", "locator", "rung", "snippet"),
+    )
 
 
 def schema_summary(guide: Mapping[str, Any] | str | Path | None = None) -> dict[str, Any]:

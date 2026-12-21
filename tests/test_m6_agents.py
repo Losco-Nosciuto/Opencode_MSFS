@@ -215,7 +215,7 @@ class M6AgentTests(unittest.TestCase):
 
     def test_builtin_permission_boundaries_preserved(self) -> None:
         expected_edit = {
-            "updater": {"inventory": "allow", "cache": "deny"},
+            "updater": {"inventory": "deny", "cache": "deny"},
             "writer": {"cache": "deny", "staging": "deny"},
             "research": {"staging": "deny", "cache": "deny"},
             "scout": {"cache": "deny", "any": "deny"},
@@ -242,16 +242,16 @@ class M6AgentTests(unittest.TestCase):
             perms = self.parsed[role][0]["permissions"]
             self.assertEqual(last_effect(perms, "execute", "*"), "deny", role)
             self.assertEqual(last_effect(perms, "edit", "MSFS2024_informations.json"), "deny", role)
-        # Updater shell allowlist keeps only legacy dump-shaping and staging cleanup utilities.
+        # M9.09: the engine owns dump shaping/inventory; Updater has no shell
+        # utility allowlist and cannot edit staged inventory JSON directly.
         updater_perms = self.parsed["updater"][0]["permissions"]
         shell_rules = [rule for rule in updater_perms if rule["action"] == "shell" and rule["effect"] == "allow"]
-        shell_resources = "\n".join(rule["resource"] for rule in shell_rules)
-        for utility in ("declog_chat.py", "declogger_FS2020_manualonly.py", "split_extracts.py"):
-            self.assertIn(utility, shell_resources)
-            self.assertTrue((REPO_ROOT / "utilities" / utility).is_file(), utility)
-        for forbidden in ("validate_cache.py", "get_entry_id.py", "show_ready.py", "Copy-Item", "Rename-Item"):
-            self.assertNotIn(forbidden, shell_resources)
+        self.assertEqual(shell_rules, [])
+        self.assertEqual(last_effect(updater_perms, "shell", 'python "x/utilities/declog_chat.py"'), "deny")
+        self.assertEqual(last_effect(updater_perms, "edit", "staging/inventory/dump_inventory.json"), "deny")
         self.assertEqual(last_effect(updater_perms, "edit", "MSFS2024_informations.json"), "deny")
+        for utility in ("declog_chat.py", "declogger_FS2020_manualonly.py", "split_extracts.py"):
+            self.assertTrue((REPO_ROOT / "utilities" / utility).is_file(), utility)
         # Subagent allowlist preserves the approved delegation graph.
         for role in ("updater", "writer", "research", "scout", "planner"):
             perms = self.parsed[role][0]["permissions"]
@@ -262,8 +262,22 @@ class M6AgentTests(unittest.TestCase):
             elif role == "planner":
                 self.assertEqual(last_effect(perms, "subagent", "MSFS-Research-SubAgent"), "allow")
                 self.assertEqual(last_effect(perms, "subagent", "MSFS-Source-Scout"), "deny")
+            elif role == "research":
+                # M9.16: Research may delegate exclusively to MSFS-Source-Scout.
+                self.assertEqual(last_effect(perms, "subagent", "MSFS-Source-Scout"), "allow")
+                for denied in (
+                    "msfs-cache-updater",
+                    "MSFS-Research-SubAgent",
+                    "MSFS-Cache-Writer-Subagent",
+                    "plan-msfs",
+                    "triage-dump",
+                    "general",
+                    "*",
+                ):
+                    self.assertEqual(last_effect(perms, "subagent", denied), "deny", denied)
             else:
                 self.assertEqual(last_effect(perms, "subagent", "MSFS-Research-SubAgent"), "deny")
+                self.assertEqual(last_effect(perms, "subagent", "MSFS-Source-Scout"), "deny")
         self.assertEqual(last_effect(self.parsed["updater"][0]["permissions"], "question", "*"), "allow")
         self.assertEqual(last_effect(self.parsed["research"][0]["permissions"], "question", "*"), "deny")
 

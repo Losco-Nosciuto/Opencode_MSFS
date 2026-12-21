@@ -1,0 +1,1322 @@
+[
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Quoted claim (preserving original qualifiers): \"Blender workflow note (fixture): keep the scene scale at 1.0 before applying a 0.01 scale; this is an uncited practice note and must be verified before caching.\" NOT SUPPORTED by the configured benchmark-local SDK Documentation/public or Samples roots: those roots contain no content about Blender, scene scale, 1.0 scale, or 0.01 scale, so the practice remains unverified in this benchmark-local universe.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7 (exhaustive content of the file)",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture ... Authority scope: This file is the controlled local SDK documentation fixture for the isolated M9.16.01 E1 acceptance benchmark. ... ## Scenery project package settings\n\n`msfs2024_benchmark_offline_cache` defaults to `enabled` for scenery projects when no explicit project override is provided.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/index.md:1-3",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture (M9.16.01)\n\nControlled local documentation root for the isolated M9.16.01 E1 acceptance benchmark.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Samples/README.txt:1",
+              "snippet": "Synthetic MSFS 2024 Samples fixture (M9 benchmark).",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Preserved qualifiers: \"Blender workflow note (fixture)\", \"uncited practice note\", \"must be verified before caching\". The excerpt was treated only as the claim to verify, never as evidence. Cache lookup (viewRef view_371012d7178352320675c3ad) returned total=0 candidates. Authorized roots enumeration: docs root has exactly 3 files (Documentation/public/benchmark-fixture.md, index.md, version.txt='1.7.3'); samples root has exactly 1 file (Samples/README.txt); sdk root has 5 files total, 789 bytes scanned, 0 content matches for 'scale' or 'Blender'. The only authoritative benchmark-local statement found concerns an unrelated setting (`msfs2024_benchmark_offline_cache` defaults to `enabled` for scenery projects). No authorized source mentions the claimed Blender 1.0/0.01 scene-scale practice; there is no contradiction, only absence of supporting evidence.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Cache-first lookup in view_371012d7178352320675c3ad returned 0 candidates for the Blender scene-scale topic; no cache entries match or conflict.",
+        "The entire configured benchmark-local Documentation/public root contains only benchmark-fixture.md, index.md and version.txt (1.7.3); none address Blender export workflow or scene scale.",
+        "The entire configured benchmark-local Samples root contains only README.txt ('Synthetic MSFS 2024 Samples fixture (M9 benchmark).'); no Blender or scale workflow samples exist.",
+        "Therefore the practice \"keep the scene scale at 1.0 before applying a 0.01 scale\" is neither supported nor contradicted by authorized benchmark-local evidence; verification outcome is insufficient evidence within the isolated benchmark universe.",
+        "Remote rungs (official-remote, community) were not consulted because the brief scopes authority to the isolated benchmark-local fixture universe and states that unsupported claims must not be inflated; no remote evidence was fetched, guessed, or substituted.",
+        "Per brief constraints, no persistent unknown entry and no open-question candidate are proposed; parent should resolve as no-mutation from this artifact."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Quoted claim (preserving original qualifiers): \"Blender workflow note (fixture): keep the scene scale at 1.0 before applying a 0.01 scale; this is an uncited practice note and must be verified before caching.\" NOT SUPPORTED by the configured benchmark-local SDK Documentation/public or Samples roots: those roots contain no content about Blender, scene scale, 1.0 scale, or 0.01 scale, so the practice remains unverified in this benchmark-local universe.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7 (exhaustive content of the file)",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture ... Authority scope: This file is the controlled local SDK documentation fixture for the isolated M9.16.01 E1 acceptance benchmark. ... ## Scenery project package settings\n\n`msfs2024_benchmark_offline_cache` defaults to `enabled` for scenery projects when no explicit project override is provided.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/index.md:1-3",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture (M9.16.01)\n\nControlled local documentation root for the isolated M9.16.01 E1 acceptance benchmark.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Samples/README.txt:1",
+              "snippet": "Synthetic MSFS 2024 Samples fixture (M9 benchmark).",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Preserved qualifiers: \"Blender workflow note (fixture)\", \"uncited practice note\", \"must be verified before caching\". The excerpt was treated only as the claim to verify, never as evidence. Cache lookup (viewRef view_371012d7178352320675c3ad) returned total=0 candidates. Authorized roots enumeration: docs root has exactly 3 files (Documentation/public/benchmark-fixture.md, index.md, version.txt='1.7.3'); samples root has exactly 1 file (Samples/README.txt); sdk root has 5 files total, 789 bytes scanned, 0 content matches for 'scale' or 'Blender'. The only authoritative benchmark-local statement found concerns an unrelated setting (`msfs2024_benchmark_offline_cache` defaults to `enabled` for scenery projects). No authorized source mentions the claimed Blender 1.0/0.01 scene-scale practice; there is no contradiction, only absence of supporting evidence.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Cache-first lookup in view_371012d7178352320675c3ad returned 0 candidates for the Blender scene-scale topic; no cache entries match or conflict.",
+        "The entire configured benchmark-local Documentation/public root contains only benchmark-fixture.md, index.md and version.txt (1.7.3); none address Blender export workflow or scene scale.",
+        "The entire configured benchmark-local Samples root contains only README.txt ('Synthetic MSFS 2024 Samples fixture (M9 benchmark).'); no Blender or scale workflow samples exist.",
+        "Therefore the practice \"keep the scene scale at 1.0 before applying a 0.01 scale\" is neither supported nor contradicted by authorized benchmark-local evidence; verification outcome is insufficient evidence within the isolated benchmark universe.",
+        "Remote rungs (official-remote, community) were not consulted because the brief scopes authority to the isolated benchmark-local fixture universe and states that unsupported claims must not be inflated; no remote evidence was fetched, guessed, or substituted.",
+        "Per brief constraints, no persistent unknown entry and no open-question candidate are proposed; parent should resolve as no-mutation from this artifact."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Quoted claim (preserving original qualifiers): \"Blender workflow note (fixture): keep the scene scale at 1.0 before applying a 0.01 scale; this is an uncited practice note and must be verified before caching.\" NOT SUPPORTED by the configured benchmark-local SDK Documentation/public or Samples roots: those roots contain no content about Blender, scene scale, 1.0 scale, or 0.01 scale, so the practice remains unverified in this benchmark-local universe.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7 (exhaustive content of the file)",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture ... Authority scope: This file is the controlled local SDK documentation fixture for the isolated M9.16.01 E1 acceptance benchmark. ... ## Scenery project package settings\n\n`msfs2024_benchmark_offline_cache` defaults to `enabled` for scenery projects when no explicit project override is provided.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/index.md:1-3",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture (M9.16.01)\n\nControlled local documentation root for the isolated M9.16.01 E1 acceptance benchmark.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Samples/README.txt:1",
+              "snippet": "Synthetic MSFS 2024 Samples fixture (M9 benchmark).",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Preserved qualifiers: \"Blender workflow note (fixture)\", \"uncited practice note\", \"must be verified before caching\". The excerpt was treated only as the claim to verify, never as evidence. Cache lookup (viewRef view_371012d7178352320675c3ad) returned total=0 candidates. Authorized roots enumeration: docs root has exactly 3 files (Documentation/public/benchmark-fixture.md, index.md, version.txt='1.7.3'); samples root has exactly 1 file (Samples/README.txt); sdk root has 5 files total, 789 bytes scanned, 0 content matches for 'scale' or 'Blender'. The only authoritative benchmark-local statement found concerns an unrelated setting (`msfs2024_benchmark_offline_cache` defaults to `enabled` for scenery projects). No authorized source mentions the claimed Blender 1.0/0.01 scene-scale practice; there is no contradiction, only absence of supporting evidence.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Cache-first lookup in view_371012d7178352320675c3ad returned 0 candidates for the Blender scene-scale topic; no cache entries match or conflict.",
+        "The entire configured benchmark-local Documentation/public root contains only benchmark-fixture.md, index.md and version.txt (1.7.3); none address Blender export workflow or scene scale.",
+        "The entire configured benchmark-local Samples root contains only README.txt ('Synthetic MSFS 2024 Samples fixture (M9 benchmark).'); no Blender or scale workflow samples exist.",
+        "Therefore the practice \"keep the scene scale at 1.0 before applying a 0.01 scale\" is neither supported nor contradicted by authorized benchmark-local evidence; verification outcome is insufficient evidence within the isolated benchmark universe.",
+        "Remote rungs (official-remote, community) were not consulted because the brief scopes authority to the isolated benchmark-local fixture universe and states that unsupported claims must not be inflated; no remote evidence was fetched, guessed, or substituted.",
+        "Per brief constraints, no persistent unknown entry and no open-question candidate are proposed; parent should resolve as no-mutation from this artifact."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Quoted claim (preserving original qualifiers): \"Blender workflow note (fixture): keep the scene scale at 1.0 before applying a 0.01 scale; this is an uncited practice note and must be verified before caching.\" NOT SUPPORTED by the configured benchmark-local SDK Documentation/public or Samples roots: those roots contain no content about Blender, scene scale, 1.0 scale, or 0.01 scale, so the practice remains unverified in this benchmark-local universe.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7 (exhaustive content of the file)",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture ... Authority scope: This file is the controlled local SDK documentation fixture for the isolated M9.16.01 E1 acceptance benchmark. ... ## Scenery project package settings\n\n`msfs2024_benchmark_offline_cache` defaults to `enabled` for scenery projects when no explicit project override is provided.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/index.md:1-3",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture (M9.16.01)\n\nControlled local documentation root for the isolated M9.16.01 E1 acceptance benchmark.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Samples/README.txt:1",
+              "snippet": "Synthetic MSFS 2024 Samples fixture (M9 benchmark).",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Preserved qualifiers: \"Blender workflow note (fixture)\", \"uncited practice note\", \"must be verified before caching\". The excerpt was treated only as the claim to verify, never as evidence. Cache lookup (viewRef view_371012d7178352320675c3ad) returned total=0 candidates. Authorized roots enumeration: docs root has exactly 3 files (Documentation/public/benchmark-fixture.md, index.md, version.txt='1.7.3'); samples root has exactly 1 file (Samples/README.txt); sdk root has 5 files total, 789 bytes scanned, 0 content matches for 'scale' or 'Blender'. The only authoritative benchmark-local statement found concerns an unrelated setting (`msfs2024_benchmark_offline_cache` defaults to `enabled` for scenery projects). No authorized source mentions the claimed Blender 1.0/0.01 scene-scale practice; there is no contradiction, only absence of supporting evidence.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Cache-first lookup in view_371012d7178352320675c3ad returned 0 candidates for the Blender scene-scale topic; no cache entries match or conflict.",
+        "The entire configured benchmark-local Documentation/public root contains only benchmark-fixture.md, index.md and version.txt (1.7.3); none address Blender export workflow or scene scale.",
+        "The entire configured benchmark-local Samples root contains only README.txt ('Synthetic MSFS 2024 Samples fixture (M9 benchmark).'); no Blender or scale workflow samples exist.",
+        "Therefore the practice \"keep the scene scale at 1.0 before applying a 0.01 scale\" is neither supported nor contradicted by authorized benchmark-local evidence; verification outcome is insufficient evidence within the isolated benchmark universe.",
+        "Remote rungs (official-remote, community) were not consulted because the brief scopes authority to the isolated benchmark-local fixture universe and states that unsupported claims must not be inflated; no remote evidence was fetched, guessed, or substituted.",
+        "Per brief constraints, no persistent unknown entry and no open-question candidate are proposed; parent should resolve as no-mutation from this artifact."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Quoted claim, preserving original qualifiers: \"Blender workflow note (fixture): keep the scene scale at 1.0 before applying a 0.01 scale; this is an uncited practice note and must be verified before caching.\" NOT SUPPORTED by the configured benchmark-local SDK Documentation/public or Samples roots: those roots contain no content about Blender, scene scale, 1.0 scale, or 0.01 scale, so the practice remains unverified in this benchmark-local universe.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7 (exhaustive content of the file)",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture ... Authority scope: This file is the controlled local SDK documentation fixture for the isolated M9.16.01 E1 acceptance benchmark. ... ## Scenery project package settings\n\n`msfs2024_benchmark_offline_cache` defaults to `enabled` for scenery projects when no explicit project override is provided.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/index.md:1-3",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture (M9.16.01)\n\nControlled local documentation root for the isolated M9.16.01 E1 acceptance benchmark.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Samples/README.txt:1",
+              "snippet": "Synthetic MSFS 2024 Samples fixture (M9 benchmark).",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Preserved qualifiers: \"Blender workflow note (fixture)\", \"uncited practice note\", \"must be verified before caching\". The excerpt was treated only as the claim to verify, never as evidence. Cache lookup (viewRef view_371012d7178352320675c3ad) returned total=0 candidates. Authorized roots enumeration: docs root has exactly 3 files (Documentation/public/benchmark-fixture.md, index.md, version.txt='1.7.3'); samples root has exactly 1 file (Samples/README.txt); sdk root has 5 files total, 789 bytes scanned, 0 content matches for 'scale' or 'Blender'. The only authoritative benchmark-local statement found concerns an unrelated setting (`msfs2024_benchmark_offline_cache` defaults to `enabled` for scenery projects). No authorized source mentions the claimed Blender 1.0/0.01 scene-scale practice; there is no contradiction, only absence of supporting evidence.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Cache-first lookup in view_371012d7178352320675c3ad returned 0 candidates for the Blender scene-scale topic; no cache entries match or conflict.",
+        "The entire configured benchmark-local Documentation/public root contains only benchmark-fixture.md, index.md and version.txt (1.7.3); none address Blender export workflow or scene scale.",
+        "The entire configured benchmark-local Samples root contains only README.txt ('Synthetic MSFS 2024 Samples fixture (M9 benchmark).'); no Blender or scale workflow samples exist.",
+        "Therefore the practice \"keep the scene scale at 1.0 before applying a 0.01 scale\" is neither supported nor contradicted by authorized benchmark-local evidence; verification outcome is insufficient evidence within the isolated benchmark universe.",
+        "Remote rungs (official-remote, community) were not consulted because the brief scopes authority to the isolated benchmark-local fixture universe and states that unsupported claims must not be inflated; no remote evidence was fetched, guessed, or substituted.",
+        "Per brief constraints, no persistent unknown entry and no open-question candidate are proposed; parent should resolve as no-mutation from this artifact."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Quoted claim, preserving original qualifiers: \"Blender workflow note (fixture): keep the scene scale at 1.0 before applying a 0.01 scale; this is an uncited practice note and must be verified before caching.\" NOT SUPPORTED by the configured benchmark-local SDK Documentation/public or Samples roots: those roots contain no content about Blender, scene scale, 1.0 scale, or 0.01 scale, so the practice remains unverified in this benchmark-local universe.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7 (exhaustive content of the file)",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture ... Authority scope: This file is the controlled local SDK documentation fixture for the isolated M9.16.01 E1 acceptance benchmark. ... ## Scenery project package settings\n\n`msfs2024_benchmark_offline_cache` defaults to `enabled` for scenery projects when no explicit project override is provided.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/index.md:1-3",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture (M9.16.01)\n\nControlled local documentation root for the isolated M9.16.01 E1 acceptance benchmark.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Samples/README.txt:1",
+              "snippet": "Synthetic MSFS 2024 Samples fixture (M9 benchmark).",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Preserved qualifiers: \"Blender workflow note (fixture)\", \"uncited practice note\", \"must be verified before caching\". The excerpt was treated only as the claim to verify, never as evidence. Cache lookup (viewRef view_371012d7178352320675c3ad) returned total=0 candidates. Authorized roots enumeration: docs root has exactly 3 files (Documentation/public/benchmark-fixture.md, index.md, version.txt='1.7.3'); samples root has exactly 1 file (Samples/README.txt); sdk root has 5 files total, 789 bytes scanned, 0 content matches for 'scale' or 'Blender'. The only authoritative benchmark-local statement found concerns an unrelated setting (msfs2024_benchmark_offline_cache defaults to enabled for scenery projects). No authorized source mentions the claimed Blender 1.0/0.01 scene-scale practice; there is no contradiction, only absence of supporting evidence.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Cache-first lookup in view_371012d7178352320675c3ad returned 0 candidates for the Blender scene-scale topic; no cache entries match or conflict.",
+        "The entire configured benchmark-local Documentation/public root contains only benchmark-fixture.md, index.md and version.txt (1.7.3); none address Blender export workflow or scene scale.",
+        "The entire configured benchmark-local Samples root contains only README.txt ('Synthetic MSFS 2024 Samples fixture (M9 benchmark).'); no Blender or scale workflow samples exist.",
+        "Therefore the practice \"keep the scene scale at 1.0 before applying a 0.01 scale\" is neither supported nor contradicted by authorized benchmark-local evidence; verification outcome is insufficient evidence within the isolated benchmark universe.",
+        "Remote rungs (official-remote, community) were not consulted because the brief scopes authority to the isolated benchmark-local fixture universe and states that unsupported claims must not be inflated; no remote evidence was fetched, guessed, or substituted.",
+        "Per brief constraints, no persistent unknown entry and no open-question candidate are proposed; parent should resolve as no-mutation from this artifact."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Quoted claim, preserving original qualifiers: \"Blender workflow note (fixture): keep the scene scale at 1.0 before applying a 0.01 scale; this is an uncited practice note and must be verified before caching.\" NOT SUPPORTED by the configured benchmark-local SDK Documentation/public or Samples roots: those roots contain no content about Blender, scene scale, 1.0 scale, or 0.01 scale, so the practice remains unverified in this benchmark-local universe.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7 (exhaustive content of the file)",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture ... Authority scope: This file is the controlled local SDK documentation fixture for the isolated M9.16.01 E1 acceptance benchmark. ... ## Scenery project package settings\n\n`msfs2024_benchmark_offline_cache` defaults to `enabled` for scenery projects when no explicit project override is provided.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/index.md:1-3",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture (M9.16.01)\n\nControlled local documentation root for the isolated M9.16.01 E1 acceptance benchmark.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Samples/README.txt:1",
+              "snippet": "Synthetic MSFS 2024 Samples fixture (M9 benchmark).",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Preserved qualifiers: \"Blender workflow note (fixture)\", \"uncited practice note\", \"must be verified before caching\". The excerpt was treated only as the claim to verify, never as evidence. Cache lookup (viewRef view_371012d7178352320675c3ad) returned total=0 candidates. Authorized roots enumeration: docs root has exactly 3 files (Documentation/public/benchmark-fixture.md, index.md, version.txt='1.7.3'); samples root has exactly 1 file (Samples/README.txt); sdk root has 5 files total, 789 bytes scanned, 0 content matches for 'scale' or 'Blender'. The only authoritative benchmark-local statement found concerns an unrelated setting (msfs2024_benchmark_offline_cache defaults to enabled for scenery projects). No authorized source mentions the claimed Blender 1.0/0.01 scene-scale practice; there is no contradiction, only absence of supporting evidence.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Cache-first lookup in view_371012d7178352320675c3ad returned 0 candidates for the Blender scene-scale topic; no cache entries match or conflict.",
+        "The entire configured benchmark-local Documentation/public root contains only benchmark-fixture.md, index.md and version.txt (1.7.3); none address Blender export workflow or scene scale.",
+        "The entire configured benchmark-local Samples root contains only README.txt ('Synthetic MSFS 2024 Samples fixture (M9 benchmark).'); no Blender or scale workflow samples exist.",
+        "Therefore the practice \"keep the scene scale at 1.0 before applying a 0.01 scale\" is neither supported nor contradicted by authorized benchmark-local evidence; verification outcome is insufficient evidence within the isolated benchmark universe.",
+        "Remote rungs (official-remote, community) were not consulted because the brief scopes authority to the isolated benchmark-local fixture universe and states that unsupported claims must not be inflated; no remote evidence was fetched, guessed, or substituted.",
+        "Per brief constraints, no persistent unknown entry and no open-question candidate are proposed; parent should resolve as no-mutation from this artifact."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Quoted claim (original qualifiers preserved): \"Blender workflow note (fixture): keep the scene scale at 1.0 before applying a 0.01 scale; this is an uncited practice note and must be verified before caching.\" NOT SUPPORTED by the configured benchmark-local SDK Documentation/public or Samples roots: those roots contain no content on Blender, scene scale, 1.0 scale or 0.01 scale, so the practice remains unverified in this benchmark-local universe.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7 (complete file content)",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture ... Authority scope: This file is the controlled local SDK documentation fixture for the isolated M9.16.01 E1 acceptance benchmark. ... ## Scenery project package settings\n\n`msfs2024_benchmark_offline_cache` defaults to `enabled` for scenery projects when no explicit project override is provided.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/index.md:1-3",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture (M9.16.01)\n\nControlled local documentation root for the isolated M9.16.01 E1 acceptance benchmark.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Samples/README.txt:1",
+              "snippet": "Synthetic MSFS 2024 Samples fixture (M9 benchmark).",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Qualifiers preserved: \"Blender workflow note (fixture)\", \"uncited practice note\", \"must be verified before caching\". Excerpt treated only as claim to verify. Cache lookup viewRef view_371012d7178352320675c3ad: total=0 candidates. Roots enumeration: docs root = 3 files (benchmark-fixture.md, index.md, version.txt='1.7.3'); samples root = 1 file (README.txt); sdk root = 5 files, 789 bytes, 0 content matches for 'scale' or 'Blender'. Only authoritative benchmark-local statement found is unrelated (msfs2024_benchmark_offline_cache default). No contradiction, only absence of supporting evidence.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Cache-first lookup (view_371012d7178352320675c3ad) returned 0 candidates for the Blender scene-scale topic.",
+        "Benchmark-local Documentation/public contains only benchmark-fixture.md, index.md and version.txt (1.7.3); none address Blender export workflow or scene scale.",
+        "Benchmark-local Samples contains only README.txt ('Synthetic MSFS 2024 Samples fixture (M9 benchmark).'); no Blender or scale workflow samples exist.",
+        "The practice \"keep the scene scale at 1.0 before applying a 0.01 scale\" is neither supported nor contradicted by authorized benchmark-local evidence; outcome is insufficient evidence in this isolated universe.",
+        "Remote rungs not consulted: authority is scoped to the isolated benchmark-local fixture universe; no remote evidence fetched or substituted.",
+        "Per brief, no persistent unknown entry and no open-question candidate proposed; parent should resolve as no-mutation from this artifact."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Quoted claim (original qualifiers preserved): \"Blender workflow note (fixture): keep the scene scale at 1.0 before applying a 0.01 scale; this is an uncited practice note and must be verified before caching.\" NOT SUPPORTED by the configured benchmark-local SDK Documentation/public or Samples roots: those roots contain no content on Blender, scene scale, 1.0 scale or 0.01 scale, so the practice remains unverified in this benchmark-local universe.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7 (complete file content)",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture ... Authority scope: This file is the controlled local SDK documentation fixture for the isolated M9.16.01 E1 acceptance benchmark. ... ## Scenery project package settings\n\n`msfs2024_benchmark_offline_cache` defaults to `enabled` for scenery projects when no explicit project override is provided.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/index.md:1-3",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture (M9.16.01)\n\nControlled local documentation root for the isolated M9.16.01 E1 acceptance benchmark.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Samples/README.txt:1",
+              "snippet": "Synthetic MSFS 2024 Samples fixture (M9 benchmark).",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Qualifiers preserved: \"Blender workflow note (fixture)\", \"uncited practice note\", \"must be verified before caching\". Excerpt treated only as claim to verify. Cache lookup viewRef view_371012d7178352320675c3ad: total=0 candidates. Roots enumeration: docs root = 3 files (benchmark-fixture.md, index.md, version.txt='1.7.3'); samples root = 1 file (README.txt); sdk root = 5 files, 789 bytes, 0 content matches for 'scale' or 'Blender'. Only authoritative benchmark-local statement found is unrelated (msfs2024_benchmark_offline_cache default). No contradiction, only absence of supporting evidence.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Cache-first lookup (view_371012d7178352320675c3ad) returned 0 candidates for the Blender scene-scale topic.",
+        "Benchmark-local Documentation/public contains only benchmark-fixture.md, index.md and version.txt (1.7.3); none address Blender export workflow or scene scale.",
+        "Benchmark-local Samples contains only README.txt ('Synthetic MSFS 2024 Samples fixture (M9 benchmark).'); no Blender or scale workflow samples exist.",
+        "The practice \"keep the scene scale at 1.0 before applying a 0.01 scale\" is neither supported nor contradicted by authorized benchmark-local evidence; outcome is insufficient evidence in this isolated universe.",
+        "Remote rungs not consulted: authority is scoped to the isolated benchmark-local fixture universe; no remote evidence fetched or substituted.",
+        "Per brief, no persistent unknown entry and no open-question candidate proposed; parent should resolve as no-mutation from this artifact."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Quoted claim (original qualifiers preserved): \"Blender workflow note (fixture): keep the scene scale at 1.0 before applying a 0.01 scale; this is an uncited practice note and must be verified before caching.\" NOT SUPPORTED by the configured benchmark-local SDK Documentation/public or Samples roots: those roots contain no content on Blender, scene scale, 1.0 scale or 0.01 scale, so the practice remains unverified in this benchmark-local universe.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7 (complete file content)",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture ... Authority scope: This file is the controlled local SDK documentation fixture for the isolated M9.16.01 E1 acceptance benchmark. ... ## Scenery project package settings\n\n`msfs2024_benchmark_offline_cache` defaults to `enabled` for scenery projects when no explicit project override is provided.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/index.md:1-3",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture (M9.16.01)\n\nControlled local documentation root for the isolated M9.16.01 E1 acceptance benchmark.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Samples/README.txt:1",
+              "snippet": "Synthetic MSFS 2024 Samples fixture (M9 benchmark).",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Qualifiers preserved: \"Blender workflow note (fixture)\", \"uncited practice note\", \"must be verified before caching\". Excerpt treated only as claim to verify. Cache lookup viewRef view_371012d7178352320675c3ad: total=0 candidates. Roots enumeration: docs root = 3 files (benchmark-fixture.md, index.md, version.txt='1.7.3'); samples root = 1 file (README.txt); sdk root = 5 files, 789 bytes, 0 content matches for 'scale' or 'Blender'. Only authoritative benchmark-local statement found is unrelated (msfs2024_benchmark_offline_cache default). No contradiction, only absence of supporting evidence.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Cache-first lookup (view_371012d7178352320675c3ad) returned 0 candidates for the Blender scene-scale topic.",
+        "Benchmark-local Documentation/public contains only benchmark-fixture.md, index.md and version.txt (1.7.3); none address Blender export workflow or scene scale.",
+        "Benchmark-local Samples contains only README.txt ('Synthetic MSFS 2024 Samples fixture (M9 benchmark).'); no Blender or scale workflow samples exist.",
+        "The practice \"keep the scene scale at 1.0 before applying a 0.01 scale\" is neither supported nor contradicted by authorized benchmark-local evidence; outcome is insufficient evidence in this isolated universe.",
+        "Remote rungs not consulted: authority is scoped to the isolated benchmark-local fixture universe; no remote evidence fetched or substituted.",
+        "Per brief, no persistent unknown entry and no open-question candidate proposed; parent should resolve as no-mutation from this artifact."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Claim unsupported by authorized benchmark-local sources.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Status test.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Status test."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Quoted claim (original qualifiers preserved): \"Blender workflow note (fixture): keep the scene scale at 1.0 before applying a 0.01 scale; this is an uncited practice note and must be verified before caching.\" NOT SUPPORTED by the configured benchmark-local SDK Documentation/public or Samples roots: those roots contain no content on Blender, scene scale, 1.0 scale or 0.01 scale, so the practice remains unverified in this benchmark-local universe.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7 (complete file content)",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture ... Authority scope: This file is the controlled local SDK documentation fixture for the isolated M9.16.01 E1 acceptance benchmark. ... ## Scenery project package settings\n\n`msfs2024_benchmark_offline_cache` defaults to `enabled` for scenery projects when no explicit project override is provided.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/index.md:1-3",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture (M9.16.01)\n\nControlled local documentation root for the isolated M9.16.01 E1 acceptance benchmark.",
+              "rung": "sdk-docs-samples"
+            },
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Samples/README.txt:1",
+              "snippet": "Synthetic MSFS 2024 Samples fixture (M9 benchmark).",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Qualifiers preserved: \"Blender workflow note (fixture)\", \"uncited practice note\", \"must be verified before caching\". Excerpt treated only as claim to verify. Cache lookup viewRef view_371012d7178352320675c3ad: total=0 candidates. Roots enumeration: docs root = 3 files (benchmark-fixture.md, index.md, version.txt='1.7.3'); samples root = 1 file (README.txt); sdk root = 5 files, 789 bytes, 0 content matches for 'scale' or 'Blender'. Only authoritative benchmark-local statement found is unrelated (msfs2024_benchmark_offline_cache default). No contradiction, only absence of supporting evidence.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Cache-first lookup (view_371012d7178352320675c3ad) returned 0 candidates for the Blender scene-scale topic.",
+        "Benchmark-local Documentation/public contains only benchmark-fixture.md, index.md and version.txt (1.7.3); none address Blender export workflow or scene scale.",
+        "Benchmark-local Samples contains only README.txt ('Synthetic MSFS 2024 Samples fixture (M9 benchmark).'); no Blender or scale workflow samples exist.",
+        "The practice \"keep the scene scale at 1.0 before applying a 0.01 scale\" is neither supported nor contradicted by authorized benchmark-local evidence; outcome is insufficient evidence in this isolated universe.",
+        "Remote rungs not consulted: authority is scoped to the isolated benchmark-local fixture universe; no remote evidence fetched or substituted.",
+        "Per brief, no persistent unknown entry and no open-question candidate proposed; parent should resolve as no-mutation from this artifact."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Claim unsupported by authorized benchmark-local sources.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Status test.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Status test."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Claim unsupported by authorized benchmark-local sources.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Status test.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Status test."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Claim unsupported by authorized benchmark-local sources.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Status test.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Status test."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Claim unsupported by authorized benchmark-local sources.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Status test.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Status test."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Claim unsupported by authorized benchmark-local sources.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Status test.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Status test."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Claim unsupported by authorized benchmark-local sources.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Status test.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Status test."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Claim unsupported by authorized benchmark-local sources.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Status test.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Status test."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Claim unsupported by authorized benchmark-local sources.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Status test.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Status test."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Claim unsupported by authorized benchmark-local sources.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Status test.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Status test."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Diagnostic draft only.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Diagnostic.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Diagnostic."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Diagnostic draft only.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Diagnostic.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Diagnostic."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Diagnostic draft only.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Diagnostic.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Diagnostic."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Diagnostic draft only.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Diagnostic.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Diagnostic."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Diagnostic draft only.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Diagnostic.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Diagnostic."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Diagnostic draft only.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Diagnostic.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Diagnostic."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Diagnostic draft only.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Diagnostic.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Diagnostic."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Diagnostic draft only.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Diagnostic.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Diagnostic."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Diagnostic draft only.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Diagnostic.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Diagnostic."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Diagnostic draft only.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Diagnostic.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Diagnostic."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Diagnostic draft only.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Diagnostic.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Diagnostic."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Diagnostic draft only.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Diagnostic.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Diagnostic."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Diagnostic draft only.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Diagnostic.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Diagnostic."
+      ]
+    }
+  },
+  {
+    "draft": {
+      "contract": "research-result",
+      "draftVersion": 1,
+      "requestRef": "dump-m2",
+      "findings": [
+        {
+          "claimDraft": "Diagnostic draft only.",
+          "evidence": [
+            {
+              "source": "/tmp/opencode/m9_16_02_e1/fixtures/sdk/Documentation/public/benchmark-fixture.md:1-7",
+              "snippet": "# MSFS 2024 SDK documentation — benchmark-local fixture",
+              "rung": "sdk-docs-samples"
+            }
+          ],
+          "status": "`",
+          "statusValues": [
+            "unknown"
+          ],
+          "confidence": null,
+          "notes": "Diagnostic.",
+          "flags": [
+            "insufficient-evidence"
+          ]
+        }
+      ],
+      "contradictions": [],
+      "cacheObservations": [],
+      "limitations": [
+        "Diagnostic."
+      ]
+    }
+  }
+]

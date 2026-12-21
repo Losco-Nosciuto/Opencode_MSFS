@@ -99,81 +99,6 @@ def _date_schema() -> dict[str, Any]:
     return {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"}
 
 
-_TRAIL_ROW_SCHEMA = _obj({"date": _date_schema(), "summary": _string(minLength=1)}, ["date", "summary"])
-_UPDATE_REQUEST_A_SCHEMA = _obj(
-    {
-        "contract": {"const": "update-request"},
-        "draftVersion": {"const": schema.DRAFT_VERSION},
-        "requestedContract": {"const": "A"},
-        "scope": _string(minLength=1),
-        "objective": _string(minLength=1),
-        "inputSources": _array(_string(minLength=1)),
-        "authority": _obj(
-            {
-                "authorityRef": _string(minLength=1),
-                "exactClaim": _string(minLength=1),
-                "flaggedConflicts": _array(_string(minLength=1)),
-            },
-            ["authorityRef", "exactClaim"],
-        ),
-    },
-    ["contract", "draftVersion", "requestedContract", "scope", "authority"],
-)
-_CHANGE_SET_SCHEMA = _obj(
-    {
-        "contract": {"const": "change-set"},
-        "draftVersion": {"const": schema.DRAFT_VERSION},
-        "sourceContracts": _array({"type": "string", "enum": list(schema.ALLOWED_SOURCE_CONTRACTS)}, minItems=1),
-        "viewRef": _string(minLength=1),
-        "date": _date_schema(),
-        "editionTrail": _array(_TRAIL_ROW_SCHEMA),
-        "operations": _array({"type": "object"}, minItems=1),
-        "decisions": _array({"type": "object"}),
-        "authorityRef": _array(_string(minLength=1)),
-        "approvalRef": {"type": "array", "maxItems": 0},
-    },
-    [
-        "contract",
-        "draftVersion",
-        "sourceContracts",
-        "viewRef",
-        "date",
-        "editionTrail",
-        "operations",
-        "decisions",
-        "authorityRef",
-        "approvalRef",
-    ],
-)
-_STRUCTURAL_SCHEMA = _obj(
-    {
-        "contract": {"const": "structural-request"},
-        "draftVersion": {"const": schema.DRAFT_VERSION},
-        "approvalRef": _string(minLength=1),
-        "editionTrail": _array(_TRAIL_ROW_SCHEMA),
-        "operations": _array({"type": "object"}, minItems=1),
-    },
-    ["contract", "draftVersion", "approvalRef", "editionTrail", "operations"],
-)
-_SOURCE_EVIDENCE_SCHEMA = _obj(
-    {
-        "contract": {"const": "source-evidence"},
-        "draftVersion": {"const": schema.DRAFT_VERSION},
-        "locator": _string(minLength=1),
-        "rung": {"type": "string", "enum": list(schema.ALLOWED_RUNGS)},
-        "snippet": _string(minLength=1),
-        "notes": _string(),
-    },
-    ["contract", "draftVersion", "locator", "rung", "snippet"],
-)
-_RESULT_DRAFT_SCHEMA = {
-    "type": "object",
-    "properties": {"contract": {"type": "string", "enum": list(registry.RESULT_CONTRACTS)}},
-    "required": ["contract"],
-    "additionalProperties": True,
-}
-
-
 TOOL_SPECS: list[dict[str, Any]] = [
     {
         "name": "schema_summary",
@@ -213,7 +138,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
     },
     {
         "name": "version_gate",
-        "description": "Run the lazy SDK version gate once per run; supports cacheOnly/offline modes and TTL/refresh.",
+        "description": "Deterministic first path for SDK version/current-release tasks using configured official endpoints; lazy once per run with cacheOnly/offline/TTL/refresh modes. Do not manually fetch release-notes/manifest URLs for version questions.",
         "action": "msfs_version_gate",
         "inputSchema": _obj(
             {
@@ -228,21 +153,22 @@ TOOL_SPECS: list[dict[str, Any]] = [
     },
     {
         "name": "result_submit",
-        "description": "Validate, seal and register an immutable research-result (Research) or scout-result (Scout).",
+        "description": "Validate, seal and register an immutable research-result (Research) or scout-result (Scout). Prefer the structured findings[].statusValues enum without a hand-written status field: the engine deterministically renders canonical backticked status for the sealed artifact; legacy explicit status input remains accepted and strictly validated.",
         "action": "msfs_result_submit",
         "contractPath": ["draft", "contract"],
-        "inputSchema": _obj(
-            {"draft": _RESULT_DRAFT_SCHEMA, "metadata": {"type": "object"}},
-            ["draft"],
-        ),
+        "inputSchema": schema.result_submit_input_schema(),
     },
     {
         "name": "result_get",
-        "description": "Retrieve a registered result artifact by id; concise summary by default, full envelope only with full=true.",
+        "description": "Retrieve a registered result artifact by resultId (concise summary by default; full envelope only with full=true) or list persisted results by exact requestRef to recover partial results after interruption.",
         "action": "msfs_registry_read",
         "inputSchema": _obj(
-            {"resultId": _string(minLength=1), "full": _bool()},
-            ["resultId"],
+            {
+                "resultId": _string(minLength=1),
+                "requestRef": _string(minLength=1),
+                "full": _bool(),
+            },
+            anyOf=[{"required": ["resultId"]}, {"required": ["requestRef"]}],
         ),
     },
     {
@@ -250,7 +176,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
         "description": "Register immutable source evidence from a source-evidence draft (Research/Scout).",
         "action": "msfs_evidence_register",
         "inputSchema": _obj(
-            {"proposal": _SOURCE_EVIDENCE_SCHEMA, "context": {"type": "object"}},
+            {"proposal": schema.source_evidence_json_schema(), "context": {"type": "object"}},
             ["proposal"],
         ),
     },
@@ -281,29 +207,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
         ),
     },
     {
-        "name": "validate_payload",
-        "description": "Validate a semantic draft/envelope/receipt payload with the Python contract validator.",
-        "action": "msfs_validate_payload",
-        "inputSchema": _obj(
-            {
-                "payload": {"type": "object"},
-                "contract": {"type": "string", "enum": list(schema.DRAFT_CONTRACTS)},
-                "mode": {"type": "string", "enum": ["auto", "draft", "envelope", "receipt"]},
-            },
-            ["payload"],
-        ),
-    },
-    {
-        "name": "validate_preconditions",
-        "description": "Validate change-set/structural preconditions against the configured cache snapshot without writing.",
-        "action": "msfs_validate_preconditions",
-        "inputSchema": _obj({"payload": {"type": "object"}}, ["payload"]),
-    },
-    {
         "name": "authority_register",
         "description": "Register an immutable contract-A update-request containing the maintainer's exact claim (Updater only).",
         "action": "msfs_authority_register",
-        "inputSchema": _UPDATE_REQUEST_A_SCHEMA,
+        "inputSchema": schema.update_request_json_schema(),
     },
     {
         "name": "authority_get",
@@ -315,13 +222,13 @@ TOOL_SPECS: list[dict[str, Any]] = [
         "name": "cache_apply_ordinary",
         "description": "Atomically validate and apply an ordinary change-set draft in one invocation (Writer chain only).",
         "action": "msfs_cache_apply_ordinary",
-        "inputSchema": _CHANGE_SET_SCHEMA,
+        "inputSchema": schema.change_set_json_schema(),
     },
     {
         "name": "cache_apply_structural",
         "description": "Apply an approved structural-request draft atomically; requires Updater<-Orchestrator chain and a valid one-use local human approval record.",
         "action": "msfs_cache_apply_structural",
-        "inputSchema": _STRUCTURAL_SCHEMA,
+        "inputSchema": schema.structural_request_json_schema(),
     },
     {
         "name": "cache_status",
@@ -334,6 +241,49 @@ TOOL_SPECS: list[dict[str, Any]] = [
         "description": "Deterministically reconcile an incomplete cache transaction (Updater chain only).",
         "action": "msfs_cache_recover",
         "inputSchema": _obj({}),
+    },
+    {
+        "name": "ingest_recover",
+        "description": "Deterministic dump-ingestion workflow service (Updater only). Default operation recover reconstructs state from staged inventory/artifacts/journal/receipts and cleanup=true applies safe cleanup; operations prepare (shaping + inventory), consolidate (atomic item metadata/candidates), sync (reconcile state, identify ready batch/flush), resolve (record explicit semantically motivated drop/no-mutation), record_receipt (link completed Writer receipt to batch items). Never reinterprets findings or deletes artifacts/dump.",
+        "action": "msfs_ingest_recover",
+        "inputSchema": _obj(
+            {
+                "operation": {"type": "string", "enum": ["recover", "prepare", "consolidate", "sync", "resolve", "record_receipt"]},
+                "inventoryPath": _string(minLength=1),
+                "dumpPath": _string(minLength=1),
+                "stem": _string(minLength=1),
+                "items": {"type": "array", "items": {"type": "object"}},
+                "itemId": _string(minLength=1),
+                "disposition": {"type": "string", "enum": ["dropped", "no-mutation"]},
+                "reason": _string(minLength=1),
+                "resultRefs": {"type": "array", "items": _string(minLength=1)},
+                "batchId": _string(minLength=1),
+                "changeSetId": _string(minLength=1),
+                "receiptId": _string(minLength=1),
+                "itemIds": {"type": "array", "items": _string(minLength=1)},
+                "cleanup": _bool(),
+            }
+        ),
+    },
+    {
+        "name": "root_search",
+        "description": "Read-only bounded deterministic search scoped strictly to configured SDK/documentation/samples roots (Research/Scout/Planner only). mode=content searches lines (regex or literal) and returns matches with path as the resolved absolute file path, plus root, relativePath, line and snippet; mode=files matches filename globs/substrings and returns path as the resolved absolute file path plus root/relativePath. Pass returned path directly to read. Rejects absolute/traversal paths, skips symlinks, and never searches workspace or host paths.",
+        "action": "msfs_root_search",
+        "inputSchema": _obj(
+            {
+                "pattern": _string(minLength=1, maxLength=500),
+                "mode": {"type": "string", "enum": ["content", "files"]},
+                "root": {"type": "string", "enum": ["all", "sdk", "docs", "samples"]},
+                "path": _string(minLength=1, maxLength=1000),
+                "include": _string(minLength=1, maxLength=500),
+                "literal": _bool(),
+                "caseSensitive": _bool(),
+                "maxResults": _int(minimum=1, maximum=100),
+                "maxFileBytes": _int(minimum=1, maximum=1048576),
+                "maxTotalBytes": _int(minimum=1, maximum=8000000),
+            },
+            ["pattern"],
+        ),
     },
 ]
 
@@ -351,8 +301,6 @@ CAPABILITY_POLICY: dict[str, dict[str, Any]] = {
     "msfs_registry_read": {"allowedRoles": list(READ_ROLES), "allowedChains": None, "roleContracts": None},
     "msfs_evidence_register": {"allowedRoles": ["research", "scout"], "allowedChains": None, "roleContracts": None},
     "msfs_evidence_mark": {"allowedRoles": ["research", "updater", "orchestrator"], "allowedChains": None, "roleContracts": None},
-    "msfs_validate_payload": {"allowedRoles": list(READ_ROLES), "allowedChains": None, "roleContracts": None},
-    "msfs_validate_preconditions": {"allowedRoles": list(READ_ROLES), "allowedChains": None, "roleContracts": None},
     "msfs_authority_register": {
         "allowedRoles": ["updater"],
         "allowedChains": [["updater"], ["updater", "orchestrator"]],
@@ -373,6 +321,16 @@ CAPABILITY_POLICY: dict[str, dict[str, Any]] = {
     "msfs_cache_recover": {
         "allowedRoles": ["updater"],
         "allowedChains": [["updater"], ["updater", "orchestrator"]],
+        "roleContracts": None,
+    },
+    "msfs_ingest_recover": {
+        "allowedRoles": ["updater"],
+        "allowedChains": [["updater"], ["updater", "orchestrator"]],
+        "roleContracts": None,
+    },
+    "msfs_root_search": {
+        "allowedRoles": ["research", "scout", "planner"],
+        "allowedChains": None,
         "roleContracts": None,
     },
 }
@@ -463,11 +421,35 @@ def validate_against_schema(value: Any, schema_obj: Mapping[str, Any], path: str
     if "anyOf" in schema_obj:
         variants = schema_obj.get("anyOf")
         if isinstance(variants, list):
-            if not any(
+            valid = any(
                 not validate_against_schema(value, variant, path)
                 for variant in variants
                 if isinstance(variant, Mapping)
-            ):
+            )
+            if not valid:
+                # For discriminated object unions (contract/type const), report
+                # the selected branch's actionable field errors directly.
+                chosen = None
+                if isinstance(value, dict):
+                    for variant in variants:
+                        if not isinstance(variant, Mapping):
+                            continue
+                        props = variant.get("properties")
+                        if not isinstance(props, Mapping):
+                            continue
+                        for disc in ("type", "contract"):
+                            schema_field = props.get(disc)
+                            if (
+                                isinstance(schema_field, Mapping)
+                                and "const" in schema_field
+                                and value.get(disc) == schema_field.get("const")
+                            ):
+                                chosen = variant
+                                break
+                        if chosen is not None:
+                            break
+                if chosen is not None:
+                    return validate_against_schema(value, chosen, path)
                 add("value does not match any allowed schema variant")
                 return errors
 
@@ -639,6 +621,338 @@ def _load_cache_data(config: Any) -> Any:
         raise EngineError("E_CACHE_INVALID_JSON", f"cache is not valid JSON: {exc}", details={"path": str(path)}, exit_code=1) from exc
 
 
+_SEARCH_ROOT_ORDER = (("sdk", "root"), ("docs", "documentation"), ("samples", "samples"))
+_SEARCH_SNIPPET_CHARS = 240
+
+
+def _search_configured_roots(config: Any) -> list[tuple[str, Path]]:
+    entries: list[tuple[str, Path]] = []
+    sdk = config.sdk
+    for name, attr in _SEARCH_ROOT_ORDER:
+        value = getattr(sdk, attr, None)
+        if value is None:
+            continue
+        try:
+            resolved = Path(value).resolve()
+        except OSError:
+            resolved = Path(os.path.abspath(str(value)))
+        entries.append((name, resolved))
+    return entries
+
+
+def _search_select_roots(config: Any, selector: str) -> list[tuple[str, Path]]:
+    entries = _search_configured_roots(config)
+    by_name = dict(entries)
+    if selector != "all":
+        if selector not in by_name:
+            raise EngineError(
+                "E_SEARCH_ROOT",
+                f"configured search root is not available: {selector!r}",
+                details={"root": selector, "configured": sorted(by_name)},
+                exit_code=2,
+            )
+        path = by_name[selector]
+        if not path.is_dir():
+            raise EngineError(
+                "E_SEARCH_ROOT",
+                f"configured search root directory does not exist: {path}",
+                details={"root": selector, "path": str(path)},
+                exit_code=1,
+            )
+        return [(selector, path)]
+    available = [(index, name, path) for index, (name, path) in enumerate(entries) if path.is_dir()]
+    # Drop duplicate/nested roots order-independently by keeping ancestor roots:
+    # any root contained in another selected root is omitted so each file is
+    # searched once regardless of configured root ordering.
+    kept: list[tuple[int, str, Path]] = []
+    for candidate in sorted(available, key=lambda item: (len(item[2].parts), item[2].as_posix(), item[0])):
+        _index, _name, path = candidate
+        if any(path == existing or existing in path.parents for _i, _n, existing in kept):
+            continue
+        kept.append(candidate)
+    kept.sort(key=lambda item: item[0])
+    return [(name, path) for _index, name, path in kept]
+
+
+def _search_normalize_subpath(raw: Any) -> list[str]:
+    if raw is None:
+        return []
+    if not isinstance(raw, str):
+        raise EngineError("E_SEARCH_PATH", "path must be a string", exit_code=2)
+    value = raw.strip()
+    if not value or value == ".":
+        return []
+    value = value.replace("\\", "/")
+    if value.startswith("/") or re.match(r"^[A-Za-z]:", value):
+        raise EngineError(
+            "E_SEARCH_PATH",
+            "search path must be relative to a configured root",
+            details={"path": raw},
+            exit_code=2,
+        )
+    parts: list[str] = []
+    for part in value.split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            raise EngineError(
+                "E_SEARCH_PATH",
+                "search path must not contain traversal segments",
+                details={"path": raw},
+                exit_code=2,
+            )
+        if "\x00" in part:
+            raise EngineError("E_SEARCH_PATH", "search path contains NUL", details={"path": raw}, exit_code=2)
+        parts.append(part)
+    return parts
+
+
+def _search_wildcard_regex(pattern: str, *, case_sensitive: bool) -> re.Pattern[str]:
+    converted = pattern.replace("\\", "/")
+    out: list[str] = []
+    for ch in converted:
+        if ch == "*":
+            out.append(".*")
+        elif ch == "?":
+            out.append(".")
+        elif ch in ".+^${}()|[]\\":
+            out.append("\\" + ch)
+        else:
+            out.append(ch)
+    flags = re.DOTALL | (0 if case_sensitive else re.IGNORECASE)
+    return re.compile("^" + "".join(out) + "$", flags)
+
+
+def _search_locate_base(root: Path, parts: list[str]) -> tuple[str, Path] | None:
+    root_real = root.resolve()
+    current = root_real
+    for part in parts:
+        current = current / part
+        try:
+            if current.is_symlink():
+                raise EngineError(
+                    "E_SEARCH_PATH",
+                    "search path must not traverse symlinks",
+                    details={"path": "/".join(parts), "component": part},
+                    exit_code=2,
+                )
+        except OSError:
+            pass
+    try:
+        resolved = current.resolve()
+    except OSError:
+        return None
+    if resolved != root_real and root_real not in resolved.parents:
+        raise EngineError(
+            "E_SEARCH_PATH",
+            "search path escapes configured root",
+            details={"path": "/".join(parts), "root": str(root_real)},
+            exit_code=2,
+        )
+    try:
+        if resolved.is_file():
+            return ("file", resolved)
+        if resolved.is_dir():
+            return ("dir", resolved)
+    except OSError:
+        return None
+    return None
+
+
+def _search_walk_files(root: Path, base: tuple[str, Path] | None):
+    if base is None:
+        return
+    kind, path = base
+    root_real = root.resolve()
+    if kind == "file":
+        if path.is_symlink() or not path.is_file():
+            return
+        if root_real in path.parents or path == root_real:
+            yield path
+        return
+    for current, dirnames, filenames in os.walk(path, topdown=True, followlinks=False):
+        current_path = Path(current)
+        kept_dirs = []
+        for dirname in sorted(dirnames):
+            candidate = current_path / dirname
+            try:
+                if candidate.is_symlink():
+                    continue
+            except OSError:
+                continue
+            kept_dirs.append(dirname)
+        dirnames[:] = kept_dirs
+        for filename in sorted(filenames):
+            candidate = current_path / filename
+            try:
+                if candidate.is_symlink() or not candidate.is_file():
+                    continue
+            except OSError:
+                continue
+            yield candidate
+
+
+def _search_root_tool(config: Any, arguments: Mapping[str, Any]) -> dict[str, Any]:
+    mode = str(arguments.get("mode") or "content")
+    selector = str(arguments.get("root") or "all")
+    pattern = str(arguments["pattern"])
+    parts = _search_normalize_subpath(arguments.get("path"))
+    case_sensitive = bool(arguments.get("caseSensitive", True))
+    literal = bool(arguments.get("literal", False))
+    max_results = int(arguments.get("maxResults", 50))
+    max_file_bytes = int(arguments.get("maxFileBytes", 262144))
+    max_total_bytes = int(arguments.get("maxTotalBytes", 2000000))
+    include_raw = arguments.get("include")
+    include_re = None
+    if isinstance(include_raw, str) and include_raw.strip():
+        include_pattern = include_raw.strip().replace("\\", "/")
+        include_re = _search_wildcard_regex(include_pattern, case_sensitive=case_sensitive)
+        include_path_mode = "/" in include_pattern
+    else:
+        include_path_mode = False
+
+    content_re = None
+    file_re = None
+    if mode == "content":
+        try:
+            content_re = re.compile(
+                re.escape(pattern) if literal else pattern,
+                0 if case_sensitive else re.IGNORECASE,
+            )
+        except re.error as exc:
+            raise EngineError(
+                "E_SEARCH_PATTERN",
+                f"invalid search pattern: {exc}",
+                details={"pattern": pattern},
+                exit_code=2,
+            ) from exc
+    elif mode == "files":
+        if "*" in pattern or "?" in pattern:
+            file_re = _search_wildcard_regex(pattern.replace("\\", "/"), case_sensitive=case_sensitive)
+            file_path_mode = "/" in pattern.replace("\\", "/")
+        else:
+            file_re = None
+            file_path_mode = True
+    else:
+        raise EngineError(
+            "E_TOOL_ARGUMENT",
+            f"unsupported root_search mode: {mode!r}",
+            details={"allowed": ["content", "files"]},
+            exit_code=2,
+        )
+
+    selected = _search_select_roots(config, selector)
+    matches: list[dict[str, Any]] = []
+    truncated = False
+    stop_search = False
+    scanned_files = 0
+    scanned_bytes = 0
+    skipped_files = 0
+
+    for root_name, root_path in selected:
+        base = _search_locate_base(root_path, parts)
+        if base is None:
+            continue
+        root_real = root_path.resolve()
+        for file_path in _search_walk_files(root_path, base):
+            if len(matches) >= max_results:
+                truncated = True
+                stop_search = True
+                break
+            try:
+                rel = file_path.relative_to(root_real).as_posix()
+            except ValueError:
+                continue
+            if include_re is not None:
+                include_target = rel if include_path_mode else rel.rsplit("/", 1)[-1]
+                if include_re.match(include_target) is None:
+                    continue
+            if mode == "files":
+                target = rel if file_path_mode else rel.rsplit("/", 1)[-1]
+                if file_re is not None:
+                    matched = file_re.match(target) is not None
+                else:
+                    matched = pattern in target if case_sensitive else pattern.casefold() in target.casefold()
+                if matched:
+                    matches.append(
+                        {
+                            "root": root_name,
+                            "path": str(file_path.resolve()),
+                            "relativePath": rel,
+                        }
+                    )
+                    if len(matches) >= max_results:
+                        truncated = True
+                        stop_search = True
+                        break
+                continue
+            try:
+                size = file_path.stat().st_size
+            except OSError:
+                skipped_files += 1
+                continue
+            if size > max_file_bytes:
+                skipped_files += 1
+                truncated = True
+                continue
+            if scanned_bytes + size > max_total_bytes:
+                truncated = True
+                stop_search = True
+                break
+            try:
+                data = file_path.read_bytes()
+            except OSError:
+                skipped_files += 1
+                continue
+            if b"\x00" in data:
+                skipped_files += 1
+                continue
+            scanned_files += 1
+            scanned_bytes += len(data)
+            try:
+                text = data.decode("utf-8", errors="replace")
+            except Exception:
+                skipped_files += 1
+                continue
+            assert content_re is not None
+            for line_no, line in enumerate(text.splitlines(), 1):
+                if content_re.search(line) is None:
+                    continue
+                snippet = line.strip()
+                if len(snippet) > _SEARCH_SNIPPET_CHARS:
+                    snippet = snippet[:_SEARCH_SNIPPET_CHARS] + "..."
+                matches.append(
+                    {
+                        "root": root_name,
+                        "path": str(file_path.resolve()),
+                        "relativePath": rel,
+                        "line": line_no,
+                        "snippet": snippet,
+                    }
+                )
+                if len(matches) >= max_results:
+                    truncated = True
+                    stop_search = True
+                    break
+            if stop_search:
+                break
+        if stop_search:
+            break
+
+    return {
+        "mode": mode,
+        "root": selector,
+        "path": "/".join(parts) if parts else None,
+        "roots": [name for name, _path in selected],
+        "matches": matches,
+        "count": len(matches),
+        "truncated": truncated,
+        "scannedFiles": scanned_files,
+        "scannedBytes": scanned_bytes,
+        "skippedFiles": skipped_files,
+    }
+
+
 def _dispatch(tool_name: str, arguments: dict[str, Any], config: Any) -> dict[str, Any]:
     if tool_name == "schema_summary":
         return schema.schema_summary()
@@ -676,15 +990,24 @@ def _dispatch(tool_name: str, arguments: dict[str, Any], config: Any) -> dict[st
             ttl_seconds=arguments.get("ttlSeconds"),
         )
     if tool_name == "result_submit":
+        draft = schema.normalize_result_submit_draft(arguments["draft"])
         return registry.ArtifactRegistry(config).register_result(
-            arguments["draft"],
+            draft,
             metadata=arguments.get("metadata"),
         )
     if tool_name == "result_get":
         store = registry.ArtifactRegistry(config)
-        if bool(arguments.get("full", False)):
-            return store.get_result(arguments["resultId"], summary=False)
-        return store.get_result(arguments["resultId"], summary=True)
+        if arguments.get("resultId"):
+            if bool(arguments.get("full", False)):
+                return store.get_result(arguments["resultId"], summary=False)
+            return store.get_result(arguments["resultId"], summary=True)
+        if arguments.get("requestRef"):
+            return store.find_results_by_request_ref(str(arguments["requestRef"]))
+        raise EngineError(
+            "E_TOOL_ARGUMENT",
+            "result_get requires resultId or requestRef",
+            exit_code=2,
+        )
     if tool_name == "evidence_register":
         return registry.ArtifactRegistry(config).register_source_evidence(
             arguments["proposal"],
@@ -700,26 +1023,6 @@ def _dispatch(tool_name: str, arguments: dict[str, Any], config: Any) -> dict[st
             arguments["evidenceId"],
             arguments["state"],
             note=arguments.get("note"),
-        )
-    if tool_name == "validate_payload":
-        return schema.validate_payload(
-            arguments["payload"],
-            arguments.get("contract"),
-            mode=arguments.get("mode", "auto"),
-        )
-    if tool_name == "validate_preconditions":
-        cache_data = _load_cache_data(config)
-        frozen = validation.load_legacy_registry()
-        try:
-            active = journal.load_active_legacy_state(config, frozen_registry=frozen)
-        except EngineError:
-            active = {"stateVersion": 1, "retired": {}}
-        effective = journal.effective_legacy_registry(frozen, active)
-        adapted = journal.adapt_registry_for_layout(effective, cache_data)
-        return validation.validate_change_preconditions(
-            cache_data,
-            arguments["payload"],
-            legacy_registry=adapted,
         )
     if tool_name == "authority_register":
         return authority.AuthorityStore(config).register(arguments)
@@ -750,6 +1053,54 @@ def _dispatch(tool_name: str, arguments: dict[str, Any], config: Any) -> dict[st
         }
     if tool_name == "cache_recover":
         return apply_mod.CacheApplyEngine(config).recover()
+    if tool_name == "ingest_recover":
+        from . import ingest
+
+        operation = str(arguments.get("operation") or "recover")
+        inventory_path = arguments.get("inventoryPath")
+        if operation == "recover":
+            return ingest.recover_ingest(
+                config,
+                inventory_path=inventory_path,
+                cleanup=bool(arguments.get("cleanup", False)),
+            )
+        if operation == "prepare":
+            dump_path = arguments.get("dumpPath")
+            if not isinstance(dump_path, str) or not dump_path.strip():
+                raise EngineError("E_TOOL_ARGUMENT", "ingest_recover prepare requires dumpPath", details={"field": "dumpPath"}, exit_code=2)
+            return ingest.prepare_dump(config, dump_path, stem=arguments.get("stem"))
+        if operation == "consolidate":
+            if "items" not in arguments:
+                raise EngineError("E_TOOL_ARGUMENT", "ingest_recover consolidate requires items", details={"field": "items"}, exit_code=2)
+            return ingest.consolidate_inventory(config, inventory_path=inventory_path, items=arguments.get("items"))
+        if operation == "sync":
+            return ingest.sync_inventory(config, inventory_path=inventory_path)
+        if operation == "resolve":
+            required = [name for name in ("itemId", "disposition", "reason") if not isinstance(arguments.get(name), str) or not arguments.get(name).strip()]
+            if required:
+                raise EngineError("E_TOOL_ARGUMENT", "ingest_recover resolve requires itemId, disposition and reason", details={"missing": required}, exit_code=2)
+            return ingest.record_disposition(
+                config,
+                inventory_path=inventory_path,
+                item_id=arguments["itemId"],
+                disposition=arguments["disposition"],
+                reason=arguments["reason"],
+                result_refs=arguments.get("resultRefs"),
+            )
+        if operation == "record_receipt":
+            if not isinstance(arguments.get("batchId"), str) or not arguments.get("batchId").strip():
+                raise EngineError("E_TOOL_ARGUMENT", "ingest_recover record_receipt requires batchId", details={"field": "batchId"}, exit_code=2)
+            return ingest.record_receipt(
+                config,
+                inventory_path=inventory_path,
+                batch_id=arguments.get("batchId"),
+                change_set_id=arguments.get("changeSetId"),
+                receipt_id=arguments.get("receiptId"),
+                item_ids=arguments.get("itemIds"),
+            )
+        raise EngineError("E_TOOL_ARGUMENT", f"unknown ingest_recover operation: {operation!r}", details={"allowed": ["recover", "prepare", "consolidate", "sync", "resolve", "record_receipt"]}, exit_code=2)
+    if tool_name == "root_search":
+        return _search_root_tool(config, arguments)
     raise EngineError("E_TOOL_UNKNOWN", f"unknown tool: {tool_name!r}", exit_code=2)
 
 

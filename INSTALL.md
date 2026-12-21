@@ -87,9 +87,17 @@ All paths below are under the selected OpenCode config directory:
 - `agents/` — the seven custom agents (`OpenCode MSFS.md` plus the six existing
   specialists). Frontmatter, modes, steps and permissions are preserved;
   `{{REPO}}`/`{{SDK}}` placeholders and path separators are resolved for the
-  target platform. When separate Documentation/Samples paths are outside the
-  SDK root, only the necessary additional read/external-directory allow rules
-  are added to the role frontmatter.
+  target platform. The configured staging root (`{{STAGING}}`, rendered from
+  `paths.staging`) appears as read/diagnostic context only: the engine-owned
+  `ingest_recover` workflow invokes the canonical shaping utilities, owns the
+  atomic inventory, IDs, candidate snapshots, receipt/disposition
+  reconciliation and safe cleanup, so shaping/inventory/checkpoint artifacts
+  go to the centralized user staging area and never into the managed runtime.
+  The Updater has no shell allowlist for utilities and cannot edit inventory
+  JSON directly. The shaping utilities create missing output parent
+  directories. Triage stays byte-identical. When separate Documentation/Samples
+  paths are outside the SDK root, only the necessary additional
+  read/external-directory allow rules are added to the role frontmatter.
 - `plugins/msfs-cache/` — native V2 plugin directory (`package.json`,
   `index.ts`, `runtime.mjs`, `permission-profiles.json`, `README.md`) plus a
   generated `install.json` pointer containing `engineRoot`, `engineConfig` and
@@ -98,8 +106,9 @@ All paths below are under the selected OpenCode config directory:
 - `msfs-cache/runtime/` — in standard mode, a self-contained managed copy of
   the authoritative Python runtime: `msfs_engine/` (including
   `data/legacy_registry.json`), `utilities/MSFS2024_informations.guide.json`
-  and the three canonical shaping utilities referenced by agents
-  (`declog_chat.py`, `declogger_FS2020_manualonly.py`, `split_extracts.py`).
+  and the three canonical shaping utilities bundled for the engine workflow
+  and legacy utility use (`declog_chat.py`, `declogger_FS2020_manualonly.py`,
+  `split_extracts.py`).
   Plugin pointer, installed agents' `{{REPO}}` paths and health checks all use
   this directory; the original source checkout may be moved or removed after
   installation. In explicit `--mode development`, no runtime copy is created:
@@ -110,6 +119,9 @@ All paths below are under the selected OpenCode config directory:
 - `msfs-cache/installation.json` — installer manifest owned by OpenCode MSFS:
   install mode, source origin, managed runtime path/version, components, file
   hashes (runtime/agents/plugin/config), detected runtime/CLI/SDK summary.
+  Runtime/agent/plugin hashes are immutable integrity checks; the mutable user
+  `engine.json` is validated by schema, path coherence and preconditions rather
+  than rejected solely because a legitimate feature-flag edit changed its hash.
 - `msfs-cache/install-backups/bk_NNNN/` — transaction backups and
   `transaction.json` used by rollback/recovery.
 - `msfs-cache/user/` (unless `--cache`/`--data-dir` overrides) —
@@ -125,6 +137,29 @@ complete previous runtime/component set. If the checkout moves later, normal
 runtime use/health check does not need it; run an update from the new checkout
 with `--repo <new-checkout>` only when you want to deploy a new version.
 
+### Feature flags (authorized enable/disable without reinstall)
+
+A fresh installation preserves the conservative defaults: all documented
+feature flags start `false` (`cache_apply_ordinary`, `cache_apply_structural`,
+`plugin_tools`, `artifact_store`, `version_gate_online`). Authorized cutover
+stages can enable or disable a documented flag atomically in the existing
+configuration without reinstalling or editing files by hand:
+
+```sh
+python -m msfs_engine config set-feature cache_apply_ordinary on \
+  --config <opencode-config>/msfs-cache/engine.json
+python -m msfs_engine config set-feature cache_apply_ordinary off \
+  --config <opencode-config>/msfs-cache/engine.json
+python -m msfs_engine install-health --opencode-config-dir <opencode-config>
+```
+
+Accepted values are `on`/`off` (also `true`/`false`, `enable`/`disable`);
+unknown feature names and invalid values fail closed without touching the
+file. The updated configuration is revalidated with the normal strict config
+loader before atomic replacement, other paths/SDK/runtime settings are
+preserved, and `install-health` remains healthy because mutable user config is
+checked semantically while runtime/agent/plugin hashes remain enforced.
+
 ### OpenCode `opencode.jsonc`, providers, MCP and other agents
 
 The installer writes agents/plugins into OpenCode's dedicated directories and
@@ -133,6 +168,84 @@ configuration, MCP servers, plugins and foreign agents (for example independent
 Architect/Developer/Auditor installations) stay byte-identical. Built-in global
 agent configurations are never modified and no model/provider/reasoning is
 hardcoded.
+
+### Optional Web Search readiness (read-only preflight)
+
+Web Search is optional. Local SDK sources and known endpoints via `webfetch`
+remain available without it. The engine exposes a read-only deterministic
+check for OpenCode V2 configuration; it never edits `opencode.jsonc`, never
+acquires or modifies credentials, never hardcodes a provider and never uses
+`--auto`:
+
+```sh
+python -m msfs_engine config websearch-readiness \
+  --opencode-config-dir <opencode-config> --directory <project-dir> --headless
+```
+
+Classification states are `configured` (explicit `websearch.provider` in JSONC
+or a project/.opencode override, including `random`), `disabled`
+(`websearch: false`), `absent` (no effective key) and `invalid` (malformed
+JSONC/unsupported shape). In a headless harness preflight, `absent` fails with
+`E_WEBSEARCH_HEADLESS_UNSAFE`, `invalid` with `E_WEBSEARCH_CONFIG_INVALID`, and
+the optional `--require-websearch` requires an explicit provider
+(`E_WEBSEARCH_NOT_READY` otherwise). Without `--headless`, all four states are
+reported for inspection/interactive clients.
+
+Product vs harness responsibility: the engine reports readiness and fails
+closed on demand; the headless benchmark/test harness must invoke the
+`--headless` preflight before launching any run that can call Web Search and
+must not start the run when it fails. If no provider is already configured and
+authorized, the harness must not enable one autonomously; it reports the
+condition and can run an explicitly Web-Search-disabled compatibility test
+(`websearch: false`). TUI/Desktop clients remain interactive and can display
+the provider-selection form; headless clients cannot. `configured` verifies
+configuration shape/default selection only, not provider credentials, quota or
+network availability.
+
+### Engine-managed dump ingestion, recovery and deterministic cleanup
+
+Staged state lives under the configured working staging root (normally
+`<opencode-config>/msfs-cache/user/staging`), while immutable result artifacts
+and the raw dump are preserved separately. The same engine service owns dump
+preparation, atomic inventory lifecycle, candidate snapshots, batching,
+receipt/disposition reconciliation, recovery and safe cleanup without creating
+another persistence store:
+
+```sh
+python -m msfs_engine ingest prepare --config <engine.json> --dump <raw-dump> [--stem <stem>]
+python -m msfs_engine ingest consolidate --config <engine.json> --inventory <staged-inventory> --items <items.json>
+python -m msfs_engine ingest sync --config <engine.json> --inventory <staged-inventory>
+python -m msfs_engine ingest resolve --config <engine.json> --inventory <staged-inventory> \
+  --item-id <id> --disposition dropped|no-mutation --reason <semantic-reason>
+python -m msfs_engine ingest record-receipt --config <engine.json> --inventory <staged-inventory> \
+  --batch-id <id> [--change-set-id <id>] [--receipt-id <id>] [--item-id <id> ...]
+python -m msfs_engine ingest recover --config <engine.json> [--inventory <staged-inventory>]
+python -m msfs_engine ingest recover --config <engine.json> --cleanup --dry-run
+python -m msfs_engine ingest recover --config <engine.json> --cleanup
+```
+
+`prepare` runs the canonical shaping utilities and commits the inventory
+atomically (same raw dump reuses it; a different source under the same stem is
+refused). `consolidate` assigns stable IDs/`requestRef`s and cache candidates
+with a `viewRef`; `sync` reconciles completed artifacts/journal/receipts and
+returns the deterministic ready batch or `viewStale` signal without automatic
+semantic rebase. The engine never infers DROP/no-mutation from
+unknown/silent/incomplete/experimental findings: terminal decisions require an
+explicit, semantically motivated `resolve` disposition with traceable reason.
+Recovery distinguishes not-started items, partial items (including preserved
+partial refs), completed artifacts, already-applied change sets/deduplicated
+receipts and pending reconciliation operations; it never copies or reinterprets
+finding text. `--cleanup` removes only known transient extracts/inventory files
+inside staging and only when the computed state proves safety (terminal items,
+no pending transaction/artifact/receipt mismatch, valid cache, and completed
+receipts when mutation was required). Interrupted or incomplete workflows keep
+their staging for resume/diagnostics; raw dumps, other ingestions and artifacts
+are never removed. The Updater uses the single `ingest_recover` plugin tool
+with these typed operations instead of manual shell deletion; complete typed
+tool schemas are derived from `msfs_engine/schema.py` (the agent-facing
+`validate_payload`/`validate_preconditions` tools were removed, while the CLI
+`validate payload`/`validate preconditions` admin commands and internal engine
+validation remain).
 
 ## 4. Linux and Windows
 
@@ -268,12 +381,14 @@ and can be reverted with `rollback`. No cache format conversion occurs.
 components with three distinctions:
 
 - **blocking** (`status: error`, exit code 1): missing/invalid installation
-  manifest or central config, missing managed runtime/resources or manifest
-  file hash mismatch, unreachable Python engine/interpreter, missing or
-  invalid plugin/pointer, invalid agent frontmatter/mode/permissions, missing or
-  invalid cache, configured SDK root missing, missing OpenCode CLI, runtime/
-  plugin/agent permission-profile incoherence, or detected model/provider
-  hardcoding.
+  manifest or central config, missing managed runtime/resources or immutable
+  manifest file hash mismatch (runtime/agents/plugin), unreachable Python
+  engine/interpreter, missing or invalid plugin/pointer, invalid agent
+  frontmatter/mode/permissions, missing or invalid cache, configured SDK root
+  missing, missing OpenCode CLI, runtime/plugin/agent permission-profile
+  incoherence, or detected model/provider hardcoding. A valid feature-flag
+  change in `engine.json` is not a blocking hash mismatch; an invalid config
+  schema/coherence still fails closed as `config-invalid`.
 - **partial** (`status: partial`, exit code 0, `ok: true`): SDK not configured,
   or configured SDK lacks local Documentation/Samples/`version.txt`; the
   product remains usable with explicit limits.
@@ -292,6 +407,10 @@ ingestion to the Cache Updater (which coordinates Research, Writer, Triage and
 Scout), and bounded user-project implementation to built-in `general` (or
 returns an explicit handoff to Build). The user-selected OpenCode model is
 inherited; no model/provider/reasoning is configured by the repo.
+For SDK version/current-release questions, the agents use the deterministic
+`version_gate` service and its configured official endpoints before any manual
+remote search; ordinary semantic research remains free for other technical
+facts.
 
 Cache ordinary updates need no extra approval once the user has authorized the
 workflow. Structural cache operations require an explicit human confirmation

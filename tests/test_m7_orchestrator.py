@@ -31,7 +31,6 @@ ALLOWED_DELEGATES = {
     "msfs-cache-updater",
     "plan-msfs",
     "MSFS-Research-SubAgent",
-    "MSFS-Source-Scout",
     "general",
 }
 ALLOWED_ORCHESTRATOR_TOOLS = {
@@ -41,8 +40,6 @@ ALLOWED_ORCHESTRATOR_TOOLS = {
     "version_gate",
     "result_get",
     "evidence_get",
-    "validate_payload",
-    "validate_preconditions",
     "authority_get",
     "cache_status",
 }
@@ -162,6 +159,7 @@ class M7OrchestratorTests(unittest.TestCase):
         for delegate in (
             "MSFS-Cache-Writer-Subagent",
             "triage-dump",
+            "MSFS-Source-Scout",
             "build",
             "general-child",
             "*",
@@ -190,8 +188,6 @@ class M7OrchestratorTests(unittest.TestCase):
             "msfs_cache_lookup",
             "msfs_version_gate",
             "msfs_registry_read",
-            "msfs_validate_payload",
-            "msfs_validate_preconditions",
             "msfs_authority_get",
             "msfs_cache_diagnostics",
         ):
@@ -204,6 +200,11 @@ class M7OrchestratorTests(unittest.TestCase):
             load_json(REPO_ROOT / "plugin" / "msfs-cache" / "permission-profiles.json"),
             tooling.permission_profiles(),
         )
+        for removed in ("validate_payload", "validate_preconditions"):
+            self.assertNotIn(removed, tooling.TOOL_BY_NAME)
+        for removed_action in ("msfs_validate_payload", "msfs_validate_preconditions"):
+            self.assertNotIn(removed_action, tooling.CAPABILITY_POLICY)
+            self.assertNotIn(removed_action, self.tool_actions.values())
 
     def test_orchestrator_alias_profile_and_runtime_chains(self) -> None:
         self.assertEqual(tooling.canonical_role(ORCHESTRATOR_AGENT), "orchestrator")
@@ -453,7 +454,30 @@ class M7OrchestratorTests(unittest.TestCase):
                 "viewRef": lookup["viewRef"],
                 "date": "2026-12-19",
                 "editionTrail": [{"date": "2026-12-19", "summary": "M7 denied apply."}],
-                "operations": [{"type": "entry.insert"}],
+                "operations": [
+                    {
+                        "type": "entry.insert",
+                        "category": "Scenery Objects",
+                        "insertAfterId": None,
+                        "entry": {
+                            "title": "M7 denied entry",
+                            "kind": "entry",
+                            "claim": "M7 denied claim.",
+                            "status": "`inferred`",
+                            "statusValues": ["inferred"],
+                            "confidence": None,
+                            "sources": ["synthetic"],
+                            "user": None,
+                            "added": "2026-12-19",
+                            "updated": None,
+                            "resolved": None,
+                            "supersedes": [],
+                            "related": [],
+                            "tags": [],
+                            "_notes": None,
+                        },
+                    }
+                ],
                 "decisions": [{"operation": "entry.insert", "reason": "Denied role test."}],
                 "authorityRef": [],
                 "approvalRef": [],

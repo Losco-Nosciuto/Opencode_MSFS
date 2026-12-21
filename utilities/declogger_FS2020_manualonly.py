@@ -243,6 +243,7 @@ def main(argv: list[str] | None = None) -> int:
 
     dst = Path(args.output) if args.output else src.with_name(src.stem + "_declog.txt")
     try:
+        dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_text(out_text, encoding="utf-8", newline="\n")
     except OSError as exc:
         print(f"error: cannot write {dst}: {exc}", file=sys.stderr)
