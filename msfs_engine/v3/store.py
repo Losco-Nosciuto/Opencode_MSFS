@@ -1038,7 +1038,7 @@ def info(conn: sqlite3.Connection, *, database: str | None = None, check_fts: bo
     result = {
         "ok": True,
         "product": "OpenCode MSFS",
-        "phase": "V3-1",
+        "phase": "V3-2",
         "schemaVersion": schema_version(conn),
         "formatVersion": envelope.get("formatVersion"),
         "title": envelope.get("title"),

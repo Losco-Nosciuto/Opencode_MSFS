@@ -1,7 +1,7 @@
 # OpenCode MSFS — Architecture V3 e Piano di sviluppo (M0 approvato)
 
 **Data:** 21 dicembre 2026  
-**Stato:** architettura V3 e piano V3-1 approvati dal Product Owner; documento storico di riferimento.  
+**Stato:** architettura V3, piano V3-1 e piano V3-2 approvati dal Product Owner; documento storico di riferimento.  
 **Branch:** `feature/architecture-v3` · **Workspace:** Architecture V3.
 
 ## 1. Principio architetturale fondamentale
@@ -172,5 +172,16 @@ Il contratto V3-2 deve quindi usare un canale di conferma esplicita non soddisfa
 - Suite completa: **207 test Python OK**; nessuna modifica a cache operativa, configurazioni globali, agenti o plugin V2.
 - Verifica Windows reale: **UNVERIFIED**, gate multipiattaforma ancora aperto.
 - Esito prova consenso: documentato in [`docs/V3_CONSENT_PROBE.md`](docs/V3_CONSENT_PROBE.md); il canale di consenso esplicito e i limiti dell'accesso diretto al filesystem restano da recepire nel contratto V3-2.
-- V3-2, plugin, installer di progetto e migrazione operativa **non avviati**.
+- V3-2, plugin, installer di progetto e migrazione operativa **non avviati durante V3-1**.
+
+## 8. Stato implementazione V3-2
+
+**Stato: implementato, verificato e approvato dal Product Owner — 21 dicembre 2026; Windows reale `UNVERIFIED`.**
+
+- Modulo write: `msfs_engine/v3/write.py`; CLI amministrativa estesa in `msfs_engine/v3/cli.py`.
+- Test dedicati: `tests/test_v3_2_write.py` — **16/16 OK**; suite completa **223 test Python OK**.
+- Documento di dettaglio: [`docs/V3_2_WRITE_DESIGN.md`](docs/V3_2_WRITE_DESIGN.md).
+- Separazione proposta/approvazione, canale TTY operativo, idempotenza uniforme, backup pre-scrittura sotto lock SQLite, conflitti entry-level, operazioni strutturali solo CLI.
+- Nessun plugin/tool/agente aggiunto; nessuna modifica a cache operativa o configurazioni globali; nessun push/merge.
+
 
