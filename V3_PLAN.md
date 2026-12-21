@@ -195,4 +195,17 @@ Il contratto V3-2 deve quindi usare un canale di conferma esplicita non soddisfa
 - Installazione globale autosufficiente, launcher senza dipendenza dal checkout e resistente a copie locali di `msfs_engine`; attivazione conservativa `AGENTS.md`/`CLAUDE.md`, reversibilità byte-identica incluso file senza newline finale, nessuna modifica Git, nessun ripristino incrociato di backup tra checkout/worktree.
 - Nessun plugin, tool o agente aggiunto; nessuna modifica a cache operativa o configurazioni globali; nessun commit/push/merge.
 
+## 10. Stato implementazione V3-4
+
+**Stato: implementato, verificato e accettato dal Product Owner — 21 dicembre 2026; consolidamento post-benchmark completato e verificato; Windows reale `UNVERIFIED`.**
+
+- Plugin: `plugin/msfs-knowledge/{package.json,index.ts,runtime.mjs}`; test Node `plugin/msfs-knowledge/tests/runtime.test.mjs`.
+- Installer: componente plugin in `<config>/plugins/msfs-knowledge/`, `install.json`, health/rollback/uninstall; CLI `knowledge info` espone `guidePath`.
+- Piano `Plan` read-only: permesso nativo `deny` runtime + hook + guard `E_PLAN_READ_ONLY`; nessuna proposta persistente.
+- Test dedicati: `tests/test_v3_4_plugin.py` — **5/5 OK**; test Node plugin — **8/8 OK** (suite Node completa 33/33 OK); `tests/test_v3_3_installer.py` — **9/9 OK**; `tests/test_v3_3_project.py` — **13/13 OK**; suite completa Python **250 test OK**; smoke runtime OpenCode 2.6.6 su progetto attivato/inattivato e `Plan`/`Build`.
+- Documento di dettaglio: [`docs/V3_4_PLUGIN_DESIGN.md`](docs/V3_4_PLUGIN_DESIGN.md).
+- Consolidamento post-benchmark V3: paragrafo fan-out della variante B nel template `docs/AGENTS.block.md`; contratto univoco `id` per `knowledge_get`, coerente con `knowledge_search` (`results[].id`), `entry.id` e CLI `knowledge get --id`; disattivazione dei progetti con template precedente preservata dopo l'aggiornamento centrale.
+- Smoke finalizzato su OpenCode 2.6.6 in XDG temporanea isolata: schema `knowledge_get` con campo obbligatorio `id`; flusso `knowledge_search` → `results[].id` → `knowledge_get({id})` riuscito; `grants=0`, `receipts=0`; nessun file modificato.
+- Nessun agente custom o modifica a `opencode.jsonc`; nessun commit/push/merge.
+
 

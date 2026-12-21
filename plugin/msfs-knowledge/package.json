@@ -1,0 +1,8 @@
+{
+  "name": "msfs-knowledge",
+  "version": "3.4.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  }
+}

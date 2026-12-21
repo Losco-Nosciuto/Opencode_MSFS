@@ -14,6 +14,14 @@ from _support import REPO_ROOT
 from msfs_engine.errors import EngineError
 from msfs_engine.v3 import config, installer, project, store
 
+FANOUT_PARAGRAPH = (
+    "Durante le investigazioni complesse, privilegia la delegazione parallela ai subagenti nativi "
+    "quando individui quesiti, ambiti tecnici o percorsi di ricerca indipendenti. Sfrutta questa "
+    "possibilità per ampliare la copertura delle fonti, aumentare la profondità investigativa e "
+    "verificare eventuali evidenze contrastanti. Mantieni piena autonomia nella scelta della "
+    "strategia, delle fonti, del numero di subagenti e della suddivisione del lavoro."
+)
+
 
 class V3ProjectActivationTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -39,6 +47,15 @@ class V3ProjectActivationTests(unittest.TestCase):
         d = self.central / "install-backups"
         return len([p for p in d.iterdir() if p.is_dir() and p.name.startswith("project-")]) if d.is_dir() else 0
 
+    def _replace_template_with_previous(self) -> tuple[Path, str]:
+        template_path = self.cfg.template_path
+        current = template_path.read_text(encoding="utf-8")
+        previous = current.replace(FANOUT_PARAGRAPH + "\n", "")
+        self.assertNotEqual(previous, current)
+        self.assertNotIn(FANOUT_PARAGRAPH, previous)
+        template_path.write_text(previous, encoding="utf-8")
+        return template_path, current
+
     def test_fresh_activation_creates_marker_and_block_and_deactivation_restores_absence(self) -> None:
         dry = self._activate(dry_run=True)
         self.assertTrue(dry["dryRun"])
@@ -60,6 +77,8 @@ class V3ProjectActivationTests(unittest.TestCase):
         text = agents.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("<!-- msfs-knowledge:begin v1 -->"))
         self.assertTrue(text.rstrip().endswith("<!-- msfs-knowledge:end -->"))
+        self.assertEqual(text.count(FANOUT_PARAGRAPH), 1)
+        self.assertIn(FANOUT_PARAGRAPH + "\n<!-- msfs-knowledge:end -->", text)
         # No machine-specific paths in portable project files.
         self.assertNotIn(str(self.central), marker_path.read_text(encoding="utf-8"))
         self.assertNotIn(str(self.project), marker_path.read_text(encoding="utf-8"))
@@ -179,6 +198,69 @@ class V3ProjectActivationTests(unittest.TestCase):
 
         # Restore the block then deactivate; original no-newline bytes return.
         agents.write_bytes(updated_bytes)
+        self._deactivate()
+        self.assertEqual(agents.read_bytes(), original)
+
+    def test_old_template_project_deactivates_after_central_update_without_update(self) -> None:
+        template_path, current = self._replace_template_with_previous()
+        self.assertEqual(
+            (REPO_ROOT / "docs" / "AGENTS.block.md").read_text(encoding="utf-8"),
+            current,
+        )
+        agents = self.project / "AGENTS.md"
+        original = b"# Project\r\nKeep me\r\n"
+        agents.write_bytes(original)
+        self._activate()
+        self.assertNotIn(FANOUT_PARAGRAPH, agents.read_text(encoding="utf-8"))
+
+        template_path.write_text(current, encoding="utf-8")
+        status = project.project_status(self.cfg, self.project)
+        self.assertEqual(status["state"], "active")
+        self.assertTrue(status["templateOutdated"])
+        self.assertFalse(status["blockCurrent"])
+        self.assertEqual(status["conflicts"], [])
+
+        deact = self._deactivate()
+        self.assertTrue(deact["changed"])
+        self.assertEqual(agents.read_bytes(), original)
+        self.assertFalse((self.project / ".opencode").exists())
+        self.assertEqual(project.project_status(self.cfg, self.project)["state"], "inactive")
+
+    def test_old_template_tampered_block_still_fails_closed_after_central_update(self) -> None:
+        template_path, current = self._replace_template_with_previous()
+        agents = self.project / "AGENTS.md"
+        original = b"# Project\nRule\n"
+        agents.write_bytes(original)
+        self._activate()
+        block = agents.read_bytes()
+        tampered = block.replace(b"structural changes are administrator CLI operations.", b"user tampered block")
+        self.assertNotEqual(tampered, block)
+        agents.write_bytes(tampered)
+        template_path.write_text(current, encoding="utf-8")
+
+        with self.assertRaises(EngineError) as ctx:
+            self._deactivate()
+        self.assertEqual(ctx.exception.code, "E_BLOCK_CONFLICT")
+        self.assertEqual(agents.read_bytes(), tampered)
+        self.assertTrue((self.project / ".opencode" / "msfs-knowledge.json").exists())
+
+    def test_old_template_update_adds_fanout_paragraph_and_preserves_surroundings(self) -> None:
+        template_path, current = self._replace_template_with_previous()
+        agents = self.project / "AGENTS.md"
+        original = codecs.BOM_UTF8 + b"# Project\r\nRule A\r\n"
+        agents.write_bytes(original)
+        self._activate()
+        self.assertNotIn(FANOUT_PARAGRAPH, agents.read_text(encoding="utf-8-sig"))
+        template_path.write_text(current, encoding="utf-8")
+
+        status = project.project_status(self.cfg, self.project)
+        self.assertTrue(status["templateOutdated"])
+        updated = project.update_project(self.cfg, self.project)
+        self.assertTrue(updated["changed"])
+        raw = agents.read_bytes()
+        self.assertTrue(raw.startswith(original))
+        self.assertIn((FANOUT_PARAGRAPH + "\r\n<!-- msfs-knowledge:end -->").encode("utf-8"), raw)
+        self.assertEqual(project.project_status(self.cfg, self.project)["templateOutdated"], False)
         self._deactivate()
         self.assertEqual(agents.read_bytes(), original)
 

@@ -16,6 +16,14 @@ from _support import BASELINE_CACHE, REPO_ROOT, load_json, run_python
 from msfs_engine.errors import EngineError
 from msfs_engine.v3 import config, installer, store
 
+FANOUT_PARAGRAPH = (
+    "Durante le investigazioni complesse, privilegia la delegazione parallela ai subagenti nativi "
+    "quando individui quesiti, ambiti tecnici o percorsi di ricerca indipendenti. Sfrutta questa "
+    "possibilità per ampliare la copertura delle fonti, aumentare la profondità investigativa e "
+    "verificare eventuali evidenze contrastanti. Mantieni piena autonomia nella scelta della "
+    "strategia, delle fonti, del numero di subagenti e della suddivisione del lavoro."
+)
+
 
 def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -47,6 +55,11 @@ class V3InstallerTests(unittest.TestCase):
         shutil.copy2(REPO_ROOT / "MSFS2024_informations.json", src / "MSFS2024_informations.json")
         shutil.copy2(REPO_ROOT / "docs" / "KNOWLEDGE_GUIDE.md", src / "docs" / "KNOWLEDGE_GUIDE.md")
         shutil.copy2(REPO_ROOT / "docs" / "AGENTS.block.md", src / "docs" / "AGENTS.block.md")
+        shutil.copytree(
+            REPO_ROOT / "plugin" / "msfs-knowledge",
+            src / "plugin" / "msfs-knowledge",
+            ignore=shutil.ignore_patterns("tests", "__pycache__"),
+        )
         return src
 
     def _install(self, **kwargs):
@@ -76,6 +89,11 @@ class V3InstallerTests(unittest.TestCase):
         self.assertTrue((self.central / "installation.json").is_file())
         self.assertTrue((self.central / "docs" / "KNOWLEDGE_GUIDE.md").is_file())
         self.assertTrue((self.central / "templates" / "AGENTS.block.md").is_file())
+        template_bytes = (self.central / "templates" / "AGENTS.block.md").read_bytes()
+        self.assertEqual(template_bytes, (REPO_ROOT / "docs" / "AGENTS.block.md").read_bytes())
+        template_text = template_bytes.decode("utf-8")
+        self.assertEqual(template_text.count(FANOUT_PARAGRAPH), 1)
+        self.assertIn(FANOUT_PARAGRAPH + "\n<!-- msfs-knowledge:end -->", template_text)
         self.assertTrue((self.central / "runtime" / "msfs_engine" / "v3" / "store.py").is_file())
         self.assertTrue((self.central / "runtime" / "utilities" / "MSFS2024_informations.guide.json").is_file())
         self.assertTrue((self.central / "bin" / "msfs-engine").is_file())
@@ -84,12 +102,18 @@ class V3InstallerTests(unittest.TestCase):
         self.assertTrue((self.central / "user" / "knowledge.sqlite").is_file())
         self.assertEqual(store.validate_database(self.central / "user" / "knowledge.sqlite")["counts"]["entries"], 65)
         self.assertEqual(opencode_json.read_bytes(), before)
-        self.assertFalse((self.config_dir / "plugins").exists())
-        self.assertFalse((self.config_dir / "plugins" / "msfs-knowledge").exists())
+        plugin_dir = self.config_dir / "plugins" / "msfs-knowledge"
+        self.assertTrue((plugin_dir / "package.json").is_file())
+        self.assertTrue((plugin_dir / "index.ts").is_file())
+        self.assertTrue((plugin_dir / "runtime.mjs").is_file())
+        pointer = json.loads((plugin_dir / "install.json").read_text(encoding="utf-8"))
+        self.assertEqual(pointer["centralDir"], str(self.central))
+        self.assertEqual(pointer["engineConfig"], str(self.central / "engine.json"))
+        self.assertFalse((self.config_dir / "plugins" / "msfs-cache").exists())
         self.assertFalse((self.config_dir / "agents").exists())
         manifest = json.loads((self.central / "installation.json").read_text(encoding="utf-8"))
-        self.assertFalse(manifest.get("pluginInstalled", False))
-        self.assertIn("plugin", manifest.get("pendingComponents", []))
+        self.assertEqual(manifest.get("pendingComponents"), [])
+        self.assertTrue(any(item.get("component") == "plugin" for item in manifest["files"]))
         for item in manifest["files"]:
             path = self.central / item["path"]
             self.assertTrue(path.is_file(), item["path"])
@@ -98,6 +122,8 @@ class V3InstallerTests(unittest.TestCase):
         health = installer.health(opencode_config_dir=self.config_dir)
         self.assertTrue(health["ok"], health)
         self.assertTrue(health["healthy"])
+        self.assertTrue(health["pluginInstalled"])
+        self.assertEqual(health["pendingComponents"], [])
         self.assertEqual(health["launcherPath"], str(self.central / "bin" / "msfs-engine"))
 
         backups_before = sorted((self.central / "install-backups").glob("*"))
@@ -105,6 +131,35 @@ class V3InstallerTests(unittest.TestCase):
         self.assertFalse(second["changed"])
         self.assertFalse(second["dryRun"])
         self.assertEqual(sorted((self.central / "install-backups").glob("*")), backups_before)
+        self.assertTrue(installer.health(opencode_config_dir=self.config_dir)["ok"])
+
+    def test_updated_template_distribution_update_and_rollback(self) -> None:
+        source = self._source_checkout()
+        current = (REPO_ROOT / "docs" / "AGENTS.block.md").read_text(encoding="utf-8")
+        previous = current.replace(FANOUT_PARAGRAPH + "\n", "")
+        self.assertNotEqual(previous, current)
+        template_source = source / "docs" / "AGENTS.block.md"
+        template_source.write_text(previous, encoding="utf-8")
+
+        first = installer.install(opencode_config_dir=self.config_dir, source_root=source)
+        self.assertTrue(first["ok"])
+        central_template = self.central / "templates" / "AGENTS.block.md"
+        self.assertEqual(central_template.read_text(encoding="utf-8"), previous)
+        self.assertNotIn(FANOUT_PARAGRAPH, central_template.read_text(encoding="utf-8"))
+
+        shutil.copy2(REPO_ROOT / "docs" / "AGENTS.block.md", template_source)
+        second = installer.install(opencode_config_dir=self.config_dir, source_root=source)
+        self.assertTrue(second["ok"])
+        self.assertTrue(second["changed"])
+        self.assertEqual(central_template.read_text(encoding="utf-8"), current)
+        self.assertEqual(central_template.read_text(encoding="utf-8").count(FANOUT_PARAGRAPH), 1)
+        health = installer.health(opencode_config_dir=self.config_dir)
+        self.assertTrue(health["ok"], health)
+        self.assertTrue(health["healthy"])
+
+        rolled = installer.rollback(opencode_config_dir=self.config_dir)
+        self.assertTrue(rolled["ok"])
+        self.assertEqual(central_template.read_text(encoding="utf-8"), previous)
         self.assertTrue(installer.health(opencode_config_dir=self.config_dir)["ok"])
 
     def test_launcher_uses_installed_runtime_after_source_removed_and_cwd_decoy(self) -> None:
@@ -220,7 +275,7 @@ class V3InstallerTests(unittest.TestCase):
         self._install()
         for path, data in before.items():
             self.assertEqual(path.read_bytes(), data)
-        self.assertFalse((self.config_dir / "plugins" / "msfs-knowledge").exists())
+        self.assertTrue((self.config_dir / "plugins" / "msfs-knowledge").is_dir())
 
     def test_cli_install_dry_run_confirmation_health_and_project_commands(self) -> None:
         env = {"OPENCODE_CONFIG_DIR": str(self.config_dir)}

@@ -23,4 +23,5 @@ For MSFS 2024 technical work (SDK, SimObjects, scenery, tooling, APIs):
   inserts/updates only through `knowledge_update`; approval is an explicit
   administrative action. Never edit cache or database files directly;
   structural changes are administrator CLI operations.
+Durante le investigazioni complesse, privilegia la delegazione parallela ai subagenti nativi quando individui quesiti, ambiti tecnici o percorsi di ricerca indipendenti. Sfrutta questa possibilità per ampliare la copertura delle fonti, aumentare la profondità investigativa e verificare eventuali evidenze contrastanti. Mantieni piena autonomia nella scelta della strategia, delle fonti, del numero di subagenti e della suddivisione del lavoro.
 <!-- msfs-knowledge:end -->

@@ -1,4 +1,4 @@
-"""Administrative CLI for the OpenCode MSFS V3 knowledge store (V3-3).
+"""Administrative CLI for the OpenCode MSFS V3 knowledge store (V3-4).
 
 Development invocation:
 
@@ -92,7 +92,15 @@ def _cmd_validate(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _cmd_info(args: argparse.Namespace) -> dict[str, Any]:
-    return store.info_db(_resolve_db_arg(args))
+    result = store.info_db(_resolve_db_arg(args))
+    if not getattr(args, "db", None) or os.environ.get("MSFS_ENGINE_CONFIG"):
+        try:
+            cfg = config_mod.load_config(env=os.environ)
+            if cfg.guide_path.is_file():
+                result["guidePath"] = str(cfg.guide_path)
+        except EngineError:
+            pass
+    return result
 
 
 def _cmd_search(args: argparse.Namespace) -> dict[str, Any]:

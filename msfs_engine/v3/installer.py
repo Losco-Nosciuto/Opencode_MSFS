@@ -1,8 +1,8 @@
-"""Global installer, health check, rollback and uninstall for V3 (V3-3).
+"""Global installer, health check, rollback and uninstall for V3.
 
-This phase installs only the deterministic engine/runtime, configuration,
-shared documentation/template, launcher and initial knowledge database. It
-does not install the V3-4 plugin or register OpenCode tools.
+V3-3 installs the deterministic engine/runtime, configuration, shared
+documentation/template, launcher and initial knowledge database. V3-4 adds
+the thin ``msfs-knowledge`` OpenCode plugin in the global plugins directory.
 """
 
 from __future__ import annotations
@@ -24,10 +24,13 @@ from ..jsonutil import StrictJSONError, loads_strict
 from . import config as config_mod
 from . import store
 
-INSTALLER_VERSION = 1
+INSTALLER_VERSION = 2
 INSTALL_MANIFEST_SCHEMA = 1
 PRODUCT_NAME = config_mod.PRODUCT_NAME
 PRODUCT_SLUG = config_mod.PRODUCT_SLUG
+PLUGIN_SLUG = "msfs-knowledge"
+PLUGIN_REL_PREFIX = f"../plugins/{PLUGIN_SLUG}/"
+PLUGIN_SOURCE_FILES = ("package.json", "index.ts", "runtime.mjs")
 LAUNCHER_PY = "bin/msfs-engine.py"
 LAUNCHER_POSIX = "bin/msfs-engine"
 LAUNCHER_WINDOWS = "bin/msfs-engine.cmd"
@@ -38,6 +41,7 @@ REQUIRED_SOURCE_FILES = (
     "MSFS2024_informations.json",
     "docs/KNOWLEDGE_GUIDE.md",
     "docs/AGENTS.block.md",
+    *(f"plugin/{PLUGIN_SLUG}/{name}" for name in PLUGIN_SOURCE_FILES),
 )
 
 
@@ -141,7 +145,18 @@ def _launcher_files(python_executable: str) -> dict[str, bytes]:
     }
 
 
-def _desired_files(source_root: Path, python_executable: str) -> tuple[dict[str, bytes], dict[str, str]]:
+def _plugin_pointer(central: Path, python_executable: str) -> bytes:
+    return _json_bytes(
+        {
+            "schemaVersion": 1,
+            "centralDir": str(central),
+            "engineConfig": str(central / "engine.json"),
+            "python": python_executable,
+        }
+    )
+
+
+def _desired_files(source_root: Path, python_executable: str, central: Path | None = None) -> tuple[dict[str, bytes], dict[str, str]]:
     contents: dict[str, bytes] = {}
     components: dict[str, str] = {}
     for rel, data in _runtime_files(source_root).items():
@@ -160,6 +175,15 @@ def _desired_files(source_root: Path, python_executable: str) -> tuple[dict[str,
     config_bytes = _json_bytes(config_mod.config_to_payload())
     contents["engine.json"] = config_bytes
     components["engine.json"] = "config"
+    for name in PLUGIN_SOURCE_FILES:
+        source_file = source_root / "plugin" / PLUGIN_SLUG / name
+        rel = PLUGIN_REL_PREFIX + name
+        contents[rel] = source_file.read_bytes()
+        components[rel] = "plugin"
+    if central is not None:
+        pointer_rel = PLUGIN_REL_PREFIX + "install.json"
+        contents[pointer_rel] = _plugin_pointer(central, python_executable)
+        components[pointer_rel] = "plugin"
     return contents, components
 
 
@@ -283,7 +307,7 @@ def install(
     central = _central_dir(opencode_config_dir, env=env, home=home)
     if not dry_run:
         _recover_pending(central)
-    contents, components = _desired_files(source, python_exe)
+    contents, components = _desired_files(source, python_exe, central)
     existing_manifest = _read_manifest(central)
     old_files = _manifest_files(existing_manifest)
     changes = _source_status(central, contents, components)
@@ -398,7 +422,7 @@ def install(
             "launcher": LAUNCHER_POSIX,
             "launcherWindows": LAUNCHER_WINDOWS,
             "lastBackupId": backup_id,
-            "pendingComponents": ["plugin"],
+            "pendingComponents": [],
             "files": [
                 {
                     "path": rel,
@@ -473,6 +497,20 @@ def health(
     for rel in (LAUNCHER_PY, LAUNCHER_POSIX, LAUNCHER_WINDOWS):
         if not (central / rel).is_file():
             errors.append({"code": "E_INSTALL_LAUNCHER_MISSING", "message": "launcher file missing", "details": {"path": rel}})
+    plugin_files = []
+    if manifest:
+        for item in manifest.get("files", []):
+            if isinstance(item, dict) and item.get("component") == "plugin":
+                plugin_files.append(item)
+    plugin_installed = bool(plugin_files) and all(
+        isinstance(item, dict)
+        and isinstance(item.get("path"), str)
+        and (central / item["path"]).is_file()
+        and _sha256_file(central / item["path"]) == item.get("sha256")
+        for item in plugin_files
+    )
+    if manifest and not plugin_installed:
+        errors.append({"code": "E_INSTALL_PLUGIN_INVALID", "message": "plugin component is missing or modified"})
     if os.name != "nt":
         try:
             if not os.access(central / LAUNCHER_POSIX, os.X_OK):
@@ -498,8 +536,8 @@ def health(
         "config": cfg.to_dict(),
         "launcherPath": str(central / LAUNCHER_POSIX),
         "launcherPathWindows": str(central / LAUNCHER_WINDOWS),
-        "pluginInstalled": False,
-        "pendingComponents": ["plugin"],
+        "pluginInstalled": plugin_installed,
+        "pendingComponents": [] if plugin_installed else ["plugin"],
         "errors": errors,
         "warnings": warnings,
     }
@@ -590,6 +628,13 @@ def uninstall(
         d = central / rel_dir
         if d.is_dir():
             _remove_empty_tree(d)
+    plugin_dir = central.parent / "plugins" / PLUGIN_SLUG
+    if plugin_dir.is_dir():
+        _remove_empty_tree(plugin_dir)
+    try:
+        (central.parent / "plugins").rmdir()
+    except OSError:
+        pass
     if purge_data:
         user_dir = central / "user"
         if user_dir.is_dir():
