@@ -262,16 +262,11 @@ After a template update, already active projects report `templateOutdated: true`
 
 The plugin never talks to the database directly. Each tool call invokes the installed launcher with validated arguments; `knowledge_update` sends a JSON proposal on stdin to the administrative submit command and receives a pending grant.
 
-### V1 utilities still in the repository
+### Historical V1 and V2 material
 
-The original V1 helper scripts remain available in [`utilities/`](utilities/) for standalone cache work:
+`main` contains only the V3 product and its effective dependencies. The original V1 helper scripts, V2 agents, legacy plugin, experiments and pre-V3 documentation are preserved in Git history and archive references (`v1.0.0-historical`, `legacy/v1`, `archive/pre-v3-slim`, `feature/architecture-v2`) rather than in the current tree.
 
-- [`utilities/validate_cache.py`](utilities/validate_cache.py) — cache integrity gate;
-- [`utilities/get_entry_id.py`](utilities/get_entry_id.py) — deterministic UUID helper;
-- [`utilities/show_ready.py`](utilities/show_ready.py) — readable viewer for the JSON cache;
-- [`utilities/declog_chat.py`](utilities/declog_chat.py) and [`utilities/declogger_FS2020_manualonly.py`](utilities/declogger_FS2020_manualonly.py) — Discord dump utilities.
-
-They are optional. The V3 product path is the SQLite engine, the global plugin and the installer.
+The only V1-format files retained in `main` are the initial seed cache (`MSFS2024_informations.json`) and its schema guide (`utilities/MSFS2024_informations.guide.json`), because the V3 installer requires them for fresh installations.
 
 ---
 

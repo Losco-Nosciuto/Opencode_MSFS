@@ -293,7 +293,7 @@ The global plugin checks for `.opencode/msfs-knowledge.json` in the project root
 
 The plugin does not depend on the checkout or on the current working directory. A project can be active in a different checkout from the central installation.
 
-### Optional Desktop titlebar feedback (3.5.1)
+### Optional Desktop titlebar feedback (3.5.2)
 
 On OpenCode Desktop (contract `1.22`, experimental GUI API) the plugin adds an accessory titlebar pill and native popover:
 
@@ -516,7 +516,7 @@ The installer compares managed files by hash, creates a transaction backup, upda
 
 If the central template changes, active projects report `templateOutdated: true`; update each project explicitly with `project update`. Projects using an older unmodified template remain deactivatable without update (see [Deactivation with an older template](#deactivation-with-an-older-template)).
 
-Updating to 3.5.1 adds the accessory Desktop GUI/RPC files and locale catalogs. If OpenCode Desktop has the plugin loaded, approve the updated plugin (file hash changed, capabilities `server-rpc`/`server-write`) and reload/restart the app if the titlebar indicator is not shown yet.
+Updating to 3.5.2 adds the accessory Desktop GUI/RPC files and locale catalogs (introduced in 3.5.1; 3.5.2 is a distribution consolidation release). If OpenCode Desktop has the plugin loaded, approve the updated plugin (file hash changed, capabilities `server-rpc`/`server-write`) and reload/restart the app if the titlebar indicator is not shown yet.
 
 ### Rollback an installation
 
@@ -631,7 +631,7 @@ Use `knowledge backup` and check the database/disk before attempting any restore
 
 ### Titlebar indicator missing
 
-On Desktop, confirm that the plugin is approved and that version 3.5.1 with `gui/plugin.toml` is installed under `<opencode-config>/plugins/msfs-knowledge/`; reload or restart OpenCode after an update. The indicator is intentionally hidden when no project is open. In multi-project sessions, RPC calls use the current route directory, so the status belongs to the project shown in the window. If the indicator is yellow, open the popover for the reason; a reload may be required after activation/deactivation.
+On Desktop, confirm that the plugin is approved and that version 3.5.2 with `gui/plugin.toml` is installed under `<opencode-config>/plugins/msfs-knowledge/`; reload or restart OpenCode after an update. The indicator is intentionally hidden when no project is open. In multi-project sessions, RPC calls use the current route directory, so the status belongs to the project shown in the window. If the indicator is yellow, open the popover for the reason; a reload may be required after activation/deactivation.
 
 ### Windows
 
@@ -661,7 +661,7 @@ Windows installation and `.cmd` launcher paths are implemented, but real Windows
 
 Code and content are licensed separately:
 
-- **Code** — the Python engine (`msfs_engine/`), plugin (`plugin/msfs-knowledge/`) and utilities (`utilities/`) are under the [MIT License](LICENSE).
+- **Code** — the Python engine (`msfs_engine/`), plugin (`plugin/msfs-knowledge/`) and schema guide (`utilities/MSFS2024_informations.guide.json`) are under the [MIT License](LICENSE).
 - **Content** — documentation (`docs/`), templates and the knowledge cache (`MSFS2024_informations.json`) are under [CC BY 4.0](CC-BY-4.0.md).
 
 Cache facts are distilled from the MSFS SDK and community sources recorded per entry. Microsoft / Asobo marks remain with their owners.

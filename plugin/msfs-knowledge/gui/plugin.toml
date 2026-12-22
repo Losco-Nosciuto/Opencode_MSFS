@@ -1,7 +1,7 @@
 #:schema https://raw.githubusercontent.com/anomalyco/opencode/v2.6.6/packages/desktop/plugins/plugin.schema.json
 id = "msfs-knowledge"
 name = "OpenCode MSFS"
-version = "3.5.1"
+version = "3.5.2"
 contract = "1.22"
 entry = "init.js"
 description = "MSFS 2024 project activation indicator and actions; does not control the server plugin lifecycle"

@@ -2,7 +2,7 @@
 
 **Stato:** implementato, collaudo manuale Desktop PASS e accettazione Product Owner — 22 dicembre 2026; pronto per commit locale, nessun push/merge. Windows reale `UNVERIFIED`.
 **Base:** V3-4 consolidata. Branch MCP preservato e non modificato.
-**Versione plugin:** `3.5.1` (V3-5 + V3-5.1 IT/EN).
+**Versione plugin corrente:** `3.5.2` (V3-5 + V3-5.1 IT/EN; 3.5.2 è il consolidamento distributivo senza modifiche funzionali). L’accettazione manuale sotto riportata è stata eseguita sulla 3.5.1.
 
 
 ## V3-5.1 — Localizzazione GUI IT/EN (bloccante per il rilascio)
@@ -179,7 +179,7 @@ ROOT="$ROOT" HOME="$ROOT/home" XDG_CONFIG_HOME="$ROOT/config" XDG_DATA_HOME="$RO
 Checklist:
 
 1. Al primo avvio approvare il plugin quando richiesto e aprire
-   Impostazioni › Estensioni › Plugin: verificare OpenCode MSFS 3.5.1 e descrizione.
+   Impostazioni › Estensioni › Plugin: verificare OpenCode MSFS 3.5.2 e descrizione.
 2. Nel progetto isolato non attivato: pillola titlebar presente; al clic popover
    rosso “Disattivato”, pulsante “Attiva progetto”.
 3. Attivare: conferma con anteprima; stato giallo e pulsante “Ricarica”;
