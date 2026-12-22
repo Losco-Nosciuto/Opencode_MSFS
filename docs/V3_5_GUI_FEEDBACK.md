@@ -154,7 +154,7 @@ resta il comportamento documentato dal contratto, non osservato con un run LLM.
 Ambiente isolato, senza modificare l'installazione operativa:
 
 ```bash
-REPO=/home/losco_nosciuto/Documenti/programming_linux/Opencode_MSFS/architecture-v3
+REPO="$HOME/Documenti/programming_linux/Opencode_MSFS/architecture-v3"
 ROOT=/tmp/opencode/v35-manual
 rm -rf "$ROOT"
 mkdir -p "$ROOT/home/.local/share" "$ROOT/config" "$ROOT/data" "$ROOT/state" "$ROOT/cache"
