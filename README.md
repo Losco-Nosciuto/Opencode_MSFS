@@ -2,6 +2,8 @@
 
 # OpenCode MSFS V3
 
+<img src="docs/assets/opencode-msfs-logo-256.png" width="256" height="256" align="right" alt="OpenCode MSFS logo" />
+
 **A deterministic, local knowledge workspace for Microsoft Flight Simulator 2024 development — built for OpenCode and designed to work with the agents you already use.**
 
 OpenCode MSFS V3 gives your OpenCode sessions a curated MSFS 2024 knowledge cache backed by SQLite, exposed through four read/write-safe tools. It installs globally, activates per project, requires no custom agents, and never hardcodes a model or provider.
