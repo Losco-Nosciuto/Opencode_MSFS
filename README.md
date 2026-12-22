@@ -1,102 +1,313 @@
 <a name="top"></a>
 
-# MSFS 2024 OpenCode Workspace
+# OpenCode MSFS V3
 
-OpenCode agents plus a distilled, verified **MSFS 2024 development knowledge cache** — built to serve both you and the aviation-dev community. The workspace ships the primary **OpenCode MSFS** orchestrator and six specialist subagents (cache updater, planner, dump triage, research, cache writer, source scout), a thin OpenCode V2 plugin over a deterministic Python engine, and a growing reference cache, with a cross-platform installer so a fresh machine is minutes away from running.
+**A deterministic, local knowledge workspace for Microsoft Flight Simulator 2024 development — built for OpenCode and designed to work with the agents you already use.**
 
-- The knowledge cache: [`MSFS2024_informations.json`](MSFS2024_informations.json) (schema guide: [`utilities/MSFS2024_informations.guide.json`](utilities/MSFS2024_informations.guide.json); the old `.md` is history-only)
-- The primary orchestrator: [`OpenCode MSFS.md`](custom%20agent/OpenCode%20MSFS.md)
-- Six specialist subagents under [`custom agent/`](custom%20agent/): cache maintainer [`msfs-cache-updater.md`](custom%20agent/msfs-cache-updater.md), planner [`plan-msfs.md`](custom%20agent/plan-msfs.md), dump triage [`triage-dump.md`](custom%20agent/triage-dump.md), research [`MSFS-Research-SubAgent.md`](custom%20agent/MSFS-Research-SubAgent.md), cache writer [`MSFS-Cache-Writer-Subagent.md`](custom%20agent/MSFS-Cache-Writer-Subagent.md), source scout [`MSFS-Source-Scout.md`](custom%20agent/MSFS-Source-Scout.md)
-- The installer CLI (inside the engine): `python -m msfs_engine install`; legacy-compatible wrapper: [`utilities/install_agents.py`](utilities/install_agents.py)
-- The thin V2 plugin: [`plugin/msfs-cache/`](plugin/msfs-cache/)
-- The DeClogger for Discord Chats (import and filter whole discord channels, **2024-only by default** — pre-`01/08/2024` removed): [`utilities/declog_chat.py`](utilities/declog_chat.py); manual 2020-recovery full-history variant: [`utilities/declogger_FS2020_manualonly.py`](utilities/declogger_FS2020_manualonly.py)
-- The cache integrity gate + id helper: [`utilities/validate_cache.py`](utilities/validate_cache.py), [`utilities/get_entry_id.py`](utilities/get_entry_id.py), and the ready-file viewer [`utilities/show_ready.py`](utilities/show_ready.py)
----
+OpenCode MSFS V3 gives your OpenCode sessions a curated MSFS 2024 knowledge cache backed by SQLite, exposed through four read/write-safe tools. It installs globally, activates per project, requires no custom agents, and never hardcodes a model or provider.
 
-## Table of Contents
-
-1. [Installation](#installation)
-2. [What's the Cache Updater Agent in Short](#whats-the-cache-updater-agent-in-short)
-3. [What's the Planner Agent in Short](#whats-the-planner-agent-in-short)
-4. [License](#license)
+- **Simple path:** [Install V3](INSTALL.md) → activate your project → open it in OpenCode.
+- **Power-user path:** inspect the [runtime engine](msfs_engine/v3/), the [plugin](plugin/msfs-knowledge/), the [installer](docs/V3_3_INSTALLER_DESIGN.md), and the [full command reference](INSTALL.md).
+- **Knowledge guide:** [`docs/KNOWLEDGE_GUIDE.md`](docs/KNOWLEDGE_GUIDE.md)
+- **Managed project instructions:** [`docs/AGENTS.block.md`](docs/AGENTS.block.md)
+- **Architecture and roadmap:** [`V3_PLAN.md`](V3_PLAN.md)
 
 ---
 
-## Installation
+## What is OpenCode MSFS V3?
 
-**Prerequisites:** [OpenCode](https://opencode.ai) V2 CLI (on Linux the desktop launcher may be a separate executable from the actual `opencode-cli`), Python **3.10+**, and optionally the [MSFS 2024 SDK](https://docs.flightsimulator.com/msfs2024) (Core, local `Documentation` and `Samples`; separate paths and Wine/Proton prefixes are supported). The installer can configure SDK paths later or run partially without an SDK (cache-only/online paths remain available).
+OpenCode MSFS V3 is the third-generation knowledge system for MSFS 2024 development. It turns the project's curated knowledge cache into a local, transactional SQLite store and makes it available to standard OpenCode agents through four tools:
 
-**Quick path (recommended, canonical CLI):** the installer validates the environment, previews changes, backs up every file it touches, installs the seven agents, plugin, central engine configuration and normative resources, and is idempotent:
+| Tool | What it does | Access |
+|---|---|---|
+| `knowledge_search` | Fast deterministic search with filters, snippets, categories, tags, status and revision | Read-only |
+| `knowledge_get` | Retrieve one complete entry by its UUID, using the `id` field returned by `knowledge_search` | Read-only |
+| `knowledge_info` | Show store metadata, counts, integrity, edition information and the path to the knowledge guide | Read-only |
+| `knowledge_update` | Submit an ordinary `entry.insert` / `entry.update` proposal as a pending grant; it never applies changes | Proposal only |
 
-```sh
-python -m msfs_engine install --dry-run --sdk "/path/to/MSFS 2024 SDK"
-python -m msfs_engine install --yes --sdk "/path/to/MSFS 2024 SDK"
-python -m msfs_engine install --interactive   # simple text setup UI
-python -m msfs_engine install-health          # deterministic diagnostics (no LLM)
+The cache holds reusable, sourced MSFS 2024 technical facts: SDK and documentation findings, SimObjects, scenery, animation, tooling, APIs and platform behaviour. Every entry carries a status and evidence labels, including `fact (cited)`, `fact (memory)`, `empirical`, `inferred`, `unknown` and `user-typed (authoritative)`.
+
+V3 is deliberately lightweight:
+
+- **No custom agents are required.** It works with the stock OpenCode agents (`build`, `plan`, and any agent or provider you already configured).
+- **No hardcoded model or provider.** Your OpenCode model selection is inherited normally.
+- **No project configuration takeover.** The installer does not edit `opencode.jsonc`, agents, providers, MCP servers or your shell profile.
+- **No silent writes.** Agents can only submit proposals; applying a proposal is a separate, explicit administrative operation from a real terminal.
+- **No background daemon.** The engine runs locally on demand through the installed launcher.
+- **Opt-in per project.** A project receives the MSFS knowledge tools only when it carries the activation marker and managed `AGENTS.md` block.
+
+---
+
+## From V1 to V3
+
+The project started as a curated JSON knowledge cache with local helper utilities. V3 keeps that knowledge and its evidence discipline, but replaces manual JSON maintenance with a complete local knowledge workflow:
+
+| | V1 (original workspace) | V3 (current product) |
+|---|---|---|
+| Knowledge storage | JSON cache file | SQLite database with FTS5, revisions and transactional writes |
+| Access | Read the JSON file directly | Four OpenCode tools backed by the deterministic Python engine |
+| Agent integration | Project-specific files and user-managed configuration | Thin global plugin with automatic per-project activation |
+| Updates | Manual file editing and validation scripts | Validated proposals, explicit administrative approval, receipts and backups |
+| Install | Copy files and resolve placeholders | One global installer with health checks, rollback and uninstall |
+| Agents needed | Cache-specific custom agents | Standard OpenCode agents; your own agents are optional |
+
+The original V1 cache remains the canonical seed: the V3 installer imports it into SQLite once on a fresh installation. The V1 JSON files and helper utilities remain in the repository for reference and standalone cache work, but they are not required for V3 operation.
+
+---
+
+## How V3 works
+
+```text
+OpenCode session (Build / Plan / your agents)
+        │
+        ├── reads project AGENTS.md (managed MSFS block)
+        └── loads global plugin plugin/msfs-knowledge
+                 │
+                 ├── no project marker → no tools, no hooks, no Python process
+                 │
+                 └── project marker present → four tools
+                          │
+                          ▼
+                 <opencode-config>/msfs-knowledge/
+                   engine.json
+                   runtime/msfs_engine/
+                   user/knowledge.sqlite
+                   docs/KNOWLEDGE_GUIDE.md
+                   templates/AGENTS.block.md
+                   install-backups/
 ```
 
-The legacy wrapper remains available and delegates to the same implementation:
+The installed `msfs-engine` launcher is self-contained: after installation it does not depend on the source checkout or your current working directory.
+
+### Plan stays read-only
+
+The standard `plan` agent can use `knowledge_search`, `knowledge_get` and `knowledge_info`. It cannot use `knowledge_update`: V3 enforces this at the native permission layer and with a fail-closed runtime guard (`E_PLAN_READ_ONLY`) before the engine is called. `build` and any custom agents you configure can submit pending proposals according to your normal OpenCode permissions.
+
+### Updates require explicit approval
+
+`knowledge_update` only stages a proposal as a pending grant. It cannot edit the database or apply entries. The workflow is:
+
+1. An agent submits an ordinary proposal and receives a proposal ID and batch digest.
+2. You inspect it from a terminal with `knowledge proposals` / `knowledge review`.
+3. You explicitly approve or deny it from an interactive TTY. OpenCode `--auto` and permanent permissions cannot approve it.
+4. Approval applies the exact validated batch atomically, writes a receipt and a pre-write backup in the same transaction.
+
+Structural changes (categories, retitling, merging) and backups/restores are administrator CLI operations and are never exposed as agent tools.
+
+### Optional Desktop feedback (V3-5.1)
+
+On OpenCode Desktop the plugin can also expose an optional native titlebar pill named **OpenCode MSFS**:
+
+- **green / active:** project activated, runtime verified and tools operational;
+- **red / disabled:** project not activated;
+- **yellow / attention:** conflict, incomplete installation, runtime error or reload required.
+
+The pill is hidden when no current project is available. Clicking it opens a native popover with concise status, preview of changes and **Activate project / Deactivate project** actions; **Reload** is offered only when required and requires confirmation. Activation uses the same installer guarantees (dry-run preview, stale-precondition checks, backups and conflict refusal). Tool calls re-check project activation fail-closed, so a residual registered tool cannot run after deactivation.
+
+The GUI part is accessory: if the experimental Desktop GUI API is unavailable or fails, the server plugin and four tools continue to work. Interface strings use OpenCode's native i18n catalogs in Italian and English with English fallback; metadata are shown in OpenCode Settings → Extensions → Plugins. TUI, Web and remote-server GUI are outside the V3-5 scope.
+
+---
+
+## Quick start for everyone
+
+> Full step-by-step instructions, platform notes, troubleshooting and advanced commands are in [`INSTALL.md`](INSTALL.md).
+
+### 1. Requirements
+
+- [OpenCode](https://opencode.ai) with plugin support
+- Python **3.10+**
+- Git, if you want to clone the repository
+- Optional: a local MSFS 2024 SDK, if you also want your agents to consult local SDK files directly. V3 itself does not require the SDK to install or run.
+
+### 2. Install V3 globally
+
+From the repository checkout:
 
 ```sh
-python utilities/install_agents.py --dry-run
-python utilities/install_agents.py --yes --sdk "/path/to/MSFS 2024 SDK"
+python -m msfs_engine.v3 install --dry-run   # preview, writes nothing
+python -m msfs_engine.v3 install --yes       # install
 ```
 
-In standard mode the installer deploys a self-contained managed copy of the Python runtime and its required normative resources under `msfs-cache/runtime/`, so the installed agents/plugin no longer depend on the source checkout (the checkout can be moved or removed after installation). `--mode development` explicitly links the checkout for development. The installer keeps unrelated agents (for example Architect/Developer/Auditor), plugins, providers, MCP servers and JSONC comments intact. It never overwrites an existing user knowledge cache with the distributed one and preserves transactional cache state. Feature flags keep conservative defaults; authorized changes such as `python -m msfs_engine config set-feature cache_apply_ordinary on --config <opencode-config>/msfs-cache/engine.json` update the mutable configuration atomically without reinstalling while `install-health` continues to verify immutable runtime hashes and config coherence. Headless clients/harnesses can run the read-only Web Search readiness preflight (`python -m msfs_engine config websearch-readiness --opencode-config-dir <dir> --directory <project> --headless`) before runs, and deterministic dump-ingestion workflow/recovery/safe cleanup via `python -m msfs_engine ingest prepare|consolidate|sync|resolve|record-receipt|recover ...` (also exposed to the Updater as the single `ingest_recover` tool with typed operations); see `INSTALL.md` for the distinction between product checks and harness responsibilities and the no-provider/no-cleanup limitations. The full guide — Windows/Linux paths, Wine/Proton, separate Documentation/Samples, migration from legacy installs, runtime updates/rollback, selective uninstall and the isolated TUI/Desktop verification procedure — is in [`INSTALL.md`](INSTALL.md).
+The installer:
 
-**Knowledge reference:** this repo's [`opencode.jsonc`](opencode.jsonc) wires the [`msfs2024-knowledge`](MSFS2024_informations.json) reference automatically via a relative path when you open the checkout; the installed central configuration points the engine/plugin to your user cache.
+- copies the engine, launcher, plugin, guide, template and initial knowledge database into your OpenCode configuration directory;
+- installs the `msfs-knowledge` plugin under `<opencode-config>/plugins/msfs-knowledge/`;
+- creates `<opencode-config>/msfs-knowledge/` as the central installation directory;
+- leaves your `opencode.jsonc`, agents, providers, MCP servers and existing user database untouched.
+
+On OpenCode Desktop, approve the updated plugin and its GUI capabilities (`server-rpc`, `server-write`) when prompted; the titlebar indicator appears in the current project after approval/reload.
+
+Check the installation:
+
+```sh
+python -m msfs_engine.v3 install-health
+```
+
+The installed launcher is:
+
+- Linux/macOS: `<opencode-config>/msfs-knowledge/bin/msfs-engine`
+- Windows: `<opencode-config>\msfs-knowledge\bin\msfs-engine.cmd`
+
+The installer does not modify `PATH`; use the full launcher path or add it yourself.
+
+### 3. Activate a project
+
+Activation is per project and is intentionally opt-in:
+
+```sh
+<central>/bin/msfs-engine project activate "/path/to/your/project" --dry-run
+<central>/bin/msfs-engine project activate "/path/to/your/project" --yes
+```
+
+On Windows use `<opencode-config>\msfs-knowledge\bin\msfs-engine.cmd` instead. From the source checkout, replace the launcher with `python -m msfs_engine.v3` and pass `--opencode-config-dir` if your OpenCode config is not in the default location.
+
+Activation writes two portable project files:
+
+- `.opencode/msfs-knowledge.json` — the activation marker;
+- a managed block in `AGENTS.md` (or `CLAUDE.md` if that is the project's existing instruction file, or a new `AGENTS.md` if neither exists).
+
+It preserves your existing instructions byte-for-byte and refuses ambiguous conflicts. You choose whether to commit those project files to your repository.
+
+### 4. Use it in OpenCode
+
+Open or restart your project in OpenCode. If the project is active, the `msfs` tools are available to your standard agents. A useful first prompt is simply:
+
+```text
+Use knowledge_info to check the MSFS knowledge cache, then search it for the topic I am working on.
+```
+
+If you want to verify the exact `knowledge_get` contract, ask the agent to inspect its tool catalog; the entry identifier is `id`, the same field returned in `knowledge_search` results.
+
+### 5. Deactivate or remove
+
+Remove V3 instructions from a project without deleting your data:
+
+```sh
+<central>/bin/msfs-engine project deactivate "/path/to/your/project" --dry-run
+<central>/bin/msfs-engine project deactivate "/path/to/your/project" --yes
+```
+
+The deactivation restores your previous instruction file exactly. If the file was created by activation, it is removed. Your project marker is removed as well.
+
+Remove the global installation while preserving your database and backups:
+
+```sh
+<central>/bin/msfs-engine uninstall --dry-run
+<central>/bin/msfs-engine uninstall --yes
+```
+
+Use `--purge-data` only if you explicitly want to delete the user database too.
 
 ---
 
-## What's the OpenCode MSFS Orchestrator in Short
+## For power users
 
-**[OpenCode MSFS](custom%20agent/OpenCode%20MSFS.md)** is the single primary entry point. It understands intent, chooses the shortest compatible route (direct answer, cache consultation, targeted research, planning, cache update, dump ingestion, implementation via delegated `general`, or a composite workflow), coordinates only necessary subagents, and returns a concise outcome. It never writes the cache or project and never duplicates specialist work. Cache-first hits answer directly; normal technical questions do not trigger cache updates unless you explicitly request one. The OpenCode model selected in the session is inherited by subagents — there is no hardcoded model/provider.
+### Administrative CLI at a glance
+
+After installation, the launcher automatically selects the installed central configuration and database:
+
+```sh
+MSFS="<opencode-config>/msfs-knowledge/bin/msfs-engine"
+
+$MSFS install-health
+$MSFS project status "/path/to/project"
+$MSFS project update "/path/to/project" --dry-run
+$MSFS knowledge info
+$MSFS knowledge search "SimConnect" --limit 10
+$MSFS knowledge get --id <entry-uuid>
+```
+
+Knowledge maintenance commands:
+
+```sh
+$MSFS knowledge proposals
+$MSFS knowledge review --id <proposal-id>
+$MSFS knowledge approve --id <proposal-id>   # interactive TTY, exact phrase required
+$MSFS knowledge deny --id <proposal-id>      # interactive TTY, DENY required
+$MSFS knowledge receipt --proposal <proposal-id>
+$MSFS knowledge backup --output /safe/path/knowledge.backup.sqlite
+$MSFS knowledge restore --backup /safe/path/knowledge.backup.sqlite
+$MSFS knowledge export --all --output /safe/path/cache.json
+$MSFS knowledge validate
+```
+
+`approve`, `deny` and `restore` deliberately require an interactive terminal. They cannot be replaced with `--yes`, environment variables or OpenCode auto-approval. See [`INSTALL.md`](INSTALL.md) for exact confirmation phrases and all options.
+
+### Updating and rolling back
+
+To update an installed V3 runtime or template, run the installer again from the updated checkout:
+
+```sh
+python -m msfs_engine.v3 install --dry-run
+python -m msfs_engine.v3 install --yes
+```
+
+Existing user databases are never overwritten. The installer records managed files in `installation.json` and stores recoverable transactions in `install-backups/`. Use:
+
+```sh
+<central>/bin/msfs-engine rollback --backup-id <backup-id>
+```
+
+After a template update, already active projects report `templateOutdated: true` until you explicitly run `project update`. If an existing project still uses the previous unmodified template, it can still be deactivated safely without running `project update`; a modified managed block always fails closed as a conflict.
+
+### Engine and plugin layout
+
+- **Engine:** `msfs_engine/v3/` — SQLite store, FTS5 search, import/export, proposals, transactional writes, installer and project activation.
+- **Plugin:** `plugin/msfs-knowledge/` — thin OpenCode adapter, marker-gated activation, the four tools, optional RPC/Desktop GUI and IT/EN locale catalogs.
+- **Installed runtime:** `<opencode-config>/msfs-knowledge/runtime/msfs_engine/` — self-contained copy of the engine.
+- **Installed plugin pointer:** `<opencode-config>/plugins/msfs-knowledge/install.json`.
+- **User data:** `<opencode-config>/msfs-knowledge/user/knowledge.sqlite` and `user/backups/`.
+
+The plugin never talks to the database directly. Each tool call invokes the installed launcher with validated arguments; `knowledge_update` sends a JSON proposal on stdin to the administrative submit command and receives a pending grant.
+
+### V1 utilities still in the repository
+
+The original V1 helper scripts remain available in [`utilities/`](utilities/) for standalone cache work:
+
+- [`utilities/validate_cache.py`](utilities/validate_cache.py) — cache integrity gate;
+- [`utilities/get_entry_id.py`](utilities/get_entry_id.py) — deterministic UUID helper;
+- [`utilities/show_ready.py`](utilities/show_ready.py) — readable viewer for the JSON cache;
+- [`utilities/declog_chat.py`](utilities/declog_chat.py) and [`utilities/declogger_FS2020_manualonly.py`](utilities/declogger_FS2020_manualonly.py) — Discord dump utilities.
+
+They are optional. The V3 product path is the SQLite engine, the global plugin and the installer.
 
 ---
 
-## What's the Cache Updater Agent in Short
+## Repository map
 
-**The [MSFS Cache Updater](custom%20agent/msfs-cache-updater.md)** maintains the knowledge cache — distilled, verified MSFS 2024 development facts organized into canonical categories (the file's live `categories` array defines count/order/titles — currently 18; additions and reorders are maintainer-confirmed structural editions). Think of it as a community-grade knowledge base with a strict quality gate.
-
-What it does:
-
-- **Three input contracts** — user-typed facts (taken as authoritative, always enriched with research), external files (Discord dumps / `.txt`, every claim verified), and on-demand research requests.
-- **Verification fallback chain** — cache first, then the local [MSFS 2024 SDK](https://docs.flightsimulator.com/msfs2024) (sources **+ local `Documentation`** preferred over online when they match — version-gated — **+ real `Samples`**, incl. Wwise), then official docs ([docs.flightsimulator.com/msfs2024](https://docs.flightsimulator.com/msfs2024)), then community sources; everything labelled `fact (cited)` / `fact (memory)` / `empirical` / `inferred` / `unknown`.
-- **Anti-bloat, anti-loss, anti-search-loop rules** — canonical categories, one fact per entry, mandatory metadata, de-dup before insert, entryId-based cross-references, and a structural-edition protocol that never silently renumbers.
-- **Engine-managed dump ingestion (Fase 0–3)** — the Updater uses the deterministic `ingest_recover` service (`prepare`/`consolidate`/`sync`/`resolve`/`record_receipt`/`recover`): the engine runs the canonical shaping utilities, resolves effective paths, maintains the single staged inventory atomically, generates stable item IDs/`requestRef`s and reuseable cache-candidate snapshots with a `viewRef`, and reconciles artifacts/journal/receipts on resume. Parallel **`MSFS-Research-SubAgent`** verifications reuse supplied candidates (targeted lookups when stale/needed); each compatible ready batch spawns **one `MSFS-Cache-Writer-Subagent`** that applies one semantic change-set. Terminal DROP/no-mutation decisions are explicit and traceable through `resolve` (never inferred by the engine from unknown/silent/incomplete/experimental findings), and cleanup is removed by the engine only after verified completion.
-- **Transactional and staging-scoped** — mutable transient extracts/inventory live under the configured `paths.staging` (default user staging, not the runtime); cache mutations occur only through the atomic engine apply/journal/backup flow, while raw dumps and result artifacts are preserved. The raw-dump sanitizer lives in [`utilities/declog_chat.py`](utilities/declog_chat.py) and is invoked by the engine workflow.
-
-[▲ Back to top](#top)
+| Path | Purpose |
+|---|---|
+| [`INSTALL.md`](INSTALL.md) | Complete installation, activation, usage, update, rollback and troubleshooting guide |
+| [`MSFS2024_informations.json`](MSFS2024_informations.json) | V1 JSON cache; initial seed imported into SQLite on a fresh V3 install |
+| [`utilities/MSFS2024_informations.guide.json`](utilities/MSFS2024_informations.guide.json) | Schema guide for the JSON cache format |
+| [`msfs_engine/v3/`](msfs_engine/v3/) | V3 deterministic engine and administrative CLI |
+| [`plugin/msfs-knowledge/`](plugin/msfs-knowledge/) | Thin OpenCode plugin exposing the four MSFS tools |
+| [`docs/KNOWLEDGE_GUIDE.md`](docs/KNOWLEDGE_GUIDE.md) | Knowledge entry contract, status rules and update guidance |
+| [`docs/AGENTS.block.md`](docs/AGENTS.block.md) | Managed instructions inserted into active projects |
+| [`V3_PLAN.md`](V3_PLAN.md) | Architecture decisions, roadmap and implementation status |
+| [`docs/V3_2_WRITE_DESIGN.md`](docs/V3_2_WRITE_DESIGN.md) | Proposal/approval and transactional write design |
+| [`docs/V3_3_INSTALLER_DESIGN.md`](docs/V3_3_INSTALLER_DESIGN.md) | Installer, project activation and rollback design |
+| [`docs/V3_4_PLUGIN_DESIGN.md`](docs/V3_4_PLUGIN_DESIGN.md) | Plugin, tools and Plan read-only design |
+| [`docs/V3_5_GUI_FEEDBACK.md`](docs/V3_5_GUI_FEEDBACK.md) | Optional Desktop titlebar feedback, RPC, IT/EN localization and manual acceptance |
 
 ---
 
-## What's the Planner Agent in Short
+## Platform status
 
-**The [plan-msfs agent](custom%20agent/plan-msfs.md)** is a read-only, **project-agnostic** planning partner for MSFS / MSFS 2024 development and Blender add-on development. It was originally built for an in-house Blender add-on project, but ships standalone: it plans for whatever project you open it in, reading that project's own layout and conventions instead of assuming any particular one — risk-tiered research and build-ready plans, never implementation.
-
-What it does:
-
-- **Plans, never implements** — read-only except `~/.opencode/plan`; produces a structured plan (goal, constraints, research summary, architecture, phased steps) that a build agent can execute step-by-step without re-researching.
-- **Project-agnostic by design** — the target is the project the session is opened in; its own files and conventions drive the plan. The knowledge cache supplies domain facts, never project identity or structure.
-- **Same verification discipline, cache-first by default** — the knowledge cache is distilled research: a cache hit with a research-derived status (`fact (cited)` / `empirical` / `inferred` / `user-typed (authoritative)`) answers the question without sub-agents or fallback. Deeper verification (local SDK → official docs → community, ~5-consultation budget, snippet-only) runs only for cache-absent or `unknown`-status items — or on your explicit request.
-- **Status-ladder honesty** — every claim labelled `fact (cited)` / `fact (memory)` / `inferred` / `unknown`; uncertainties and SDK gotchas called out explicitly.
-- **Durable on request** — writes the plan to `~/.opencode/plan/` when you ask, and summarizes before handing off to build mode.
-
-[▲ Back to top](#top)
+- Linux: implemented and tested, including the V3-5.1 Desktop GUI manual acceptance (OpenCode 2.6.6).
+- Windows: all Windows launcher and path code paths are implemented, but real Windows execution is currently marked **UNVERIFIED**. See [`INSTALL.md`](INSTALL.md) for the current verification boundary.
+- macOS: not verified.
+- TUI, Web and remote-server GUI: outside the V3-5.1 perimeter.
 
 ---
 
 ## License
 
-Split by content type, so both the code and the knowledge stay reusable:
+Content and code are split so both the software and the knowledge remain reusable:
 
-- **Code** — the Python utilities in [`utilities/`](utilities/) and the OpenCode config ([`opencode.jsonc`](opencode.jsonc)) are under the [MIT License](LICENSE).
-- **Content** — docs, agent prompts ([`custom agent/`](custom%20agent/)) and the knowledge cache ([`MSFS2024_informations.json`](MSFS2024_informations.json)) are under [CC BY 4.0](CC-BY-4.0.md): fork, remix and reuse freely, including commercially, as long as you credit the project and link the license.
+- **Code** — the Python engine, plugin and utilities, plus the OpenCode configuration, are under the [MIT License](LICENSE).
+- **Content** — documentation, agent templates and the knowledge cache are under [CC BY 4.0](CC-BY-4.0.md): fork, remix and reuse freely, including commercially, as long as you credit the project and link the license.
 
 Cache facts are distilled from the MSFS SDK and community sources recorded per entry; the license covers the compilation, not the source material. Microsoft / Asobo marks stay with their owners.
 
 [▲ Back to top](#top)
-
----
-
-*Small verified cache beats a big noisy one — [back to top](#top).*
