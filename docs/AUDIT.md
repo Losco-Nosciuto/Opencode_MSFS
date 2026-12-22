@@ -12,7 +12,7 @@ Il changelog documenta un caso reale di budget esaurito e riletture nel writer. 
 
 | Controllo | Risultato |
 |---|---|
-| Workspace e root Git | `/home/losco_nosciuto/Documenti/programming_linux/Opencode_MSFS/architecture-v2` |
+| Workspace e root Git | `<workspace>/architecture-v2` |
 | Branch e HEAD | `feature/architecture-v2`, `3a3df44581453edd038b9537b0f8e2b9e5e2c8a8` |
 | Stato Git iniziale | Pulito; nello staging erano presenti solo i quattro `.gitkeep` tracciati |
 | Blob cache, atteso / file locale / commit di riferimento | `55455c412cfa002043d90a4f2066cb74325402df` in tutti e tre i casi |
