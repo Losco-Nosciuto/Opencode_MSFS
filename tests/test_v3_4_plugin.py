@@ -75,24 +75,25 @@ const ctxInfo = JSON.parse(process.env.MSFS_TEST_PLUGIN_CTX);
 const mod = await import(pathToFileURL(ctxInfo.runtimeModule).href);
 const runtime = ctxInfo.runtime;
 const ctx = { permission: { async assert() {} } };
+const activationGuard = async () => ({ active: true, conflicts: [] });
 const context = { agent: "build", sessionID: "s1", messageID: "m1", id: "t1" };
 const run = (args) => mod.runEngineProcess(args);
 const search = await mod.executeTool({
-  ctx, toolName: "knowledge_search", input: { query: "SimConnect", limit: 1 }, context, runtime, runner: run,
+  ctx, toolName: "knowledge_search", input: { query: "SimConnect", limit: 1 }, context, runtime, runner: run, activationGuard,
 });
 const payload = JSON.parse(search.content);
 if (!payload.ok || !payload.results?.length) throw new Error("search returned no results");
 const id = payload.results[0].id;
 if (typeof id !== "string" || !id) throw new Error("search result has no id");
 const got = await mod.executeTool({
-  ctx, toolName: "knowledge_get", input: { id }, context, runtime, runner: run,
+  ctx, toolName: "knowledge_get", input: { id }, context, runtime, runner: run, activationGuard,
 });
 const entry = JSON.parse(got.content);
 if (!entry.ok || entry.entry?.id !== id) throw new Error("knowledge_get id mismatch");
 let rejected = false;
 try {
   await mod.executeTool({
-    ctx, toolName: "knowledge_get", input: { entryId: id }, context, runtime, runner: run,
+    ctx, toolName: "knowledge_get", input: { entryId: id }, context, runtime, runner: run, activationGuard,
   });
 } catch (err) {
   rejected = /E_PLUGIN_INPUT/.test(String(err));

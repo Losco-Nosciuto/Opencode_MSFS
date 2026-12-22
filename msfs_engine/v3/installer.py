@@ -30,7 +30,19 @@ PRODUCT_NAME = config_mod.PRODUCT_NAME
 PRODUCT_SLUG = config_mod.PRODUCT_SLUG
 PLUGIN_SLUG = "msfs-knowledge"
 PLUGIN_REL_PREFIX = f"../plugins/{PLUGIN_SLUG}/"
-PLUGIN_SOURCE_FILES = ("package.json", "index.ts", "runtime.mjs")
+PLUGIN_SOURCE_FILES = (
+    "package.json",
+    "index.ts",
+    "runtime.mjs",
+    "rpc.ts",
+    "gui/plugin.toml",
+    "gui/init.js",
+    "gui/locales/en.json",
+    "gui/locales/it.json",
+    "gui/icons/msfs-ok.svg",
+    "gui/icons/msfs-off.svg",
+    "gui/icons/msfs-warn.svg",
+)
 LAUNCHER_PY = "bin/msfs-engine.py"
 LAUNCHER_POSIX = "bin/msfs-engine"
 LAUNCHER_WINDOWS = "bin/msfs-engine.cmd"

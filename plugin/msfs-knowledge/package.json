@@ -1,8 +1,10 @@
 {
   "name": "msfs-knowledge",
-  "version": "3.4.0",
+  "version": "3.5.1",
   "type": "module",
   "exports": {
-    ".": "./index.ts"
+    ".": "./index.ts",
+    "./rpc": "./rpc.ts",
+    "./gui-experimental": "./gui/plugin.toml"
   }
 }

@@ -15,6 +15,10 @@ import {
 } from "../runtime.mjs";
 
 const PY = process.env.MSFS_TEST_PYTHON || "python3";
+const activeGuard = async () => ({ active: true, conflicts: [] });
+function executeActive(args) {
+  return executeTool({ activationGuard: activeGuard, ...args });
+}
 
 function tempDir() {
   return mkdtempSync(path.join(tmpdir(), "msfs-knowledge-plugin-"));
@@ -174,7 +178,7 @@ test("Plan is read-only: transform deny, permission hook and pre-engine guard", 
   let runnerCalled = false;
   const runtime = { python: "unused", launcherPy: "/missing" };
   await assert.rejects(
-    executeTool({
+    executeActive({
       ctx: { permission: { async assert() { assertCalled = true; } } },
       toolName: "knowledge_update",
       input: { idempotencyKey: "k", summary: "s", operations: [] },
@@ -196,7 +200,7 @@ test("executeTool enforces permission assert, maps errors and returns engine JSO
       async assert(event) { calls.push(event); },
     },
   };
-  const output = await executeTool({
+  const output = await executeActive({
     ctx: successCtx,
     toolName: "knowledge_info",
     input: {},
@@ -212,7 +216,7 @@ test("executeTool enforces permission assert, maps errors and returns engine JSO
   assert.equal(calls[0].agent, "build");
 
   await assert.rejects(
-    executeTool({
+    executeActive({
       ctx: { permission: { async assert() { throw new Error("Permission denied: msfs_knowledge_get"); } } },
       toolName: "knowledge_get",
       input: { id: "x" },
@@ -223,7 +227,7 @@ test("executeTool enforces permission assert, maps errors and returns engine JSO
     /Permission denied/,
   );
   await assert.rejects(
-    executeTool({
+    executeActive({
       ctx: { permission: { async assert() {} } },
       toolName: "knowledge_get",
       input: { id: "missing" },
@@ -240,7 +244,7 @@ test("executeTool enforces permission assert, maps errors and returns engine JSO
     /E_KNOWLEDGE_ENTRY_NOT_FOUND/,
   );
   await assert.rejects(
-    executeTool({
+    executeActive({
       ctx: { permission: { async assert() {} } },
       toolName: "knowledge_get",
       input: { id: "x" },
@@ -251,7 +255,7 @@ test("executeTool enforces permission assert, maps errors and returns engine JSO
     /E_PLUGIN_TIMEOUT/,
   );
   await assert.rejects(
-    executeTool({
+    executeActive({
       ctx: { permission: { async assert() {} } },
       toolName: "knowledge_get",
       input: { id: "x" },
@@ -284,7 +288,7 @@ test("knowledge_search result id is the exact knowledge_get input contract", asy
     const runtime = { python: PY, launcherPy: script };
     const ctx = { permission: { async assert() {} } };
     const context = { agent: "build", sessionID: "s1", messageID: "m1", id: "t1" };
-    const search = await executeTool({
+    const search = await executeActive({
       ctx,
       toolName: "knowledge_search",
       input: { query: "Entry", limit: 1 },
@@ -294,7 +298,7 @@ test("knowledge_search result id is the exact knowledge_get input contract", asy
     });
     const entryId = JSON.parse(search.content).results[0].id;
     assert.equal(entryId, "entry-123");
-    const got = await executeTool({
+    const got = await executeActive({
       ctx,
       toolName: "knowledge_get",
       input: { id: entryId },
@@ -329,7 +333,7 @@ test("real Python bridge: success, stdin, timeout and AbortSignal cancellation",
     );
     const runtime = { python: PY, launcherPy: script };
     const ctx = { permission: { async assert() {} } };
-    const submit = await executeTool({
+    const submit = await executeActive({
       ctx,
       toolName: "knowledge_update",
       input: { idempotencyKey: "k", summary: "s", operations: [{}] },
@@ -364,4 +368,163 @@ test("real Python bridge: success, stdin, timeout and AbortSignal cancellation",
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+// --- V3-5 control plane tests ---------------------------------------------
+
+import {
+  inspectProjectStatus,
+  previewProjectAction,
+  applyProjectAction,
+  assertProjectActive,
+} from "../runtime.mjs";
+
+function projectRunner({ active, conflicts = [], blockCurrent = true, templateOutdated = false, infoOk = true, projectRoot = "/project" }) {
+  return async ({ command }) => {
+    if (command.includes("status")) {
+      return {
+        code: 0,
+        stdout: JSON.stringify({
+          ok: true,
+          active,
+          state: conflicts.length ? "conflict" : active ? "active" : "inactive",
+          projectRoot,
+          activationId: active ? "act_test" : null,
+          instructionsFile: active ? "AGENTS.md" : null,
+          blockCurrent,
+          templateOutdated,
+          files: [],
+          warnings: [],
+          conflicts,
+        }),
+        stderr: "",
+        timedOut: false,
+        cancelled: false,
+      };
+    }
+    if (command.includes("knowledge")) {
+      return { code: infoOk ? 0 : 1, stdout: infoOk ? '{"ok":true}' : "", stderr: "", timedOut: false, cancelled: false };
+    }
+    return { code: 1, stdout: "", stderr: '{"error":{"code":"E_TEST","message":"unexpected"}}', timedOut: false, cancelled: false };
+  };
+}
+
+test("V3-5 status precedence: green only when active, registered, current and probed", async () => {
+  const runtime = { python: "/py", launcherPy: "/launcher.py", centralDir: "/central", engineConfig: "/central/engine.json" };
+  const green = await inspectProjectStatus({ runtime, directory: "/project", toolsRegistered: true, runner: projectRunner({ active: true }) });
+  assert.equal(green.state, "green");
+  assert.equal(green.operational, true);
+
+  const red = await inspectProjectStatus({ runtime, directory: "/project", toolsRegistered: false, runner: projectRunner({ active: false }) });
+  assert.equal(red.state, "red");
+  assert.equal(red.code, "INACTIVE");
+
+  const inactiveWithResidual = await inspectProjectStatus({ runtime, directory: "/project", toolsRegistered: true, runner: projectRunner({ active: false }) });
+  assert.equal(inactiveWithResidual.state, "yellow");
+  assert.equal(inactiveWithResidual.code, "RELOAD_REQUIRED");
+
+  const activeNotRegistered = await inspectProjectStatus({ runtime, directory: "/project", toolsRegistered: false, runner: projectRunner({ active: true }) });
+  assert.equal(activeNotRegistered.state, "yellow");
+  assert.equal(activeNotRegistered.code, "RELOAD_REQUIRED");
+
+  const conflict = await inspectProjectStatus({ runtime, directory: "/project", toolsRegistered: true, runner: projectRunner({ active: true, conflicts: [{ path: "AGENTS.md", reason: "modified" }] }) });
+  assert.equal(conflict.state, "yellow");
+  assert.equal(conflict.code, "ACTIVATION_CONFLICT");
+
+  const outdated = await inspectProjectStatus({ runtime, directory: "/project", toolsRegistered: true, runner: projectRunner({ active: true, blockCurrent: false }) });
+  assert.equal(outdated.state, "yellow");
+  assert.equal(outdated.code, "INSTRUCTIONS_OUTDATED");
+
+  const broken = await inspectProjectStatus({ runtime, directory: "/project", toolsRegistered: true, runner: projectRunner({ active: true, infoOk: false }) });
+  assert.equal(broken.state, "yellow");
+  assert.equal(broken.code, "RUNTIME_UNAVAILABLE");
+
+  const noRuntime = await inspectProjectStatus({ runtime: null, directory: "/project", toolsRegistered: false });
+  assert.equal(noRuntime.state, "yellow");
+  assert.equal(noRuntime.code, "RUNTIME_UNAVAILABLE");
+});
+
+test("V3-5 executeTool fails closed on guard before permission or runner", async () => {
+  let permission = false;
+  let runner = false;
+  await assert.rejects(
+    executeTool({
+      ctx: { permission: { async assert() { permission = true; } } },
+      toolName: "knowledge_info",
+      input: {},
+      context: { agent: "build" },
+      runtime: { python: "/py", launcherPy: "/launcher.py" },
+      runner: async () => { runner = true; return { code: 0, stdout: "{}", stderr: "", timedOut: false, cancelled: false }; },
+      activationGuard: async () => ({ active: false, conflicts: [] }),
+    }),
+    /E_PROJECT_NOT_ACTIVE/,
+  );
+  assert.equal(permission, false);
+  assert.equal(runner, false);
+
+  await assert.rejects(
+    executeTool({
+      ctx: {},
+      toolName: "knowledge_info",
+      input: {},
+      context: { agent: "build" },
+      runtime: {},
+      runner: async () => ({ code: 0, stdout: "{}", stderr: "", timedOut: false, cancelled: false }),
+    }),
+    /E_PLUGIN_ACTIVATION_GUARD_UNAVAILABLE/,
+  );
+});
+
+test("V3-5 preview/apply rejects stale preconditions after a concurrent file change", async () => {
+  const root = tempDir();
+  try {
+    const central = path.join(root, "central");
+    mkdirSync(path.join(central, "templates"), { recursive: true });
+    writeFileSync(path.join(central, "templates", "AGENTS.block.md"), "template\n");
+    writeFileSync(path.join(central, "engine.json"), "{}\n");
+    const runtime = { python: "/py", launcherPy: "/launcher.py", centralDir: central, engineConfig: path.join(central, "engine.json") };
+    let applied = false;
+    let active = false;
+    const runner = async ({ command }) => {
+      if (command.includes("status")) return projectRunner({ active, projectRoot: root })({ command });
+      if (command.includes("--dry-run") || command.includes("--yes")) {
+        if (command.includes("--yes")) {
+          applied = true;
+          active = true;
+        }
+        return {
+          code: 0,
+          stdout: JSON.stringify({
+            ok: true, changed: true, projectRoot: root, activationId: "act_test", instructionsFile: "AGENTS.md",
+            files: [{ path: "AGENTS.md", action: "created" }], conflicts: [], warnings: [], backup: null,
+          }),
+          stderr: "", timedOut: false, cancelled: false,
+        };
+      }
+      return projectRunner({ active: false, projectRoot: root })({ command });
+    };
+    const preview = await previewProjectAction({ runtime, directory: root, action: "activate", runner });
+    assert.equal(preview.ok, true);
+    writeFileSync(path.join(root, "AGENTS.md"), "concurrent CLI edit\n");
+    const appliedResult = await applyProjectAction({
+      runtime, directory: root, action: "activate", precondition: preview.precondition,
+      toolsRegistered: false, runner,
+    });
+    assert.equal(appliedResult.ok, false);
+    assert.equal(appliedResult.stale, true);
+    assert.equal(appliedResult.error.code, "E_PLUGIN_PRECONDITION_STALE");
+    assert.equal(applied, false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("V3-5 assertProjectActive uses authoritative engine status", async () => {
+  const runtime = { python: "/py", launcherPy: "/launcher.py", centralDir: "/central", engineConfig: "/central/engine.json" };
+  const ok = await assertProjectActive({ runtime, directory: "/project", runner: projectRunner({ active: true }) });
+  assert.equal(ok.active, true);
+  await assert.rejects(
+    assertProjectActive({ runtime, directory: "/project", runner: projectRunner({ active: false }) }),
+    /E_PROJECT_NOT_ACTIVE/,
+  );
 });

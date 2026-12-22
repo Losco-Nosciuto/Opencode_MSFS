@@ -104,6 +104,7 @@ Non esposti agli agenti: import/export, migrazioni, backup/restore, operazioni s
 | **V3-3** | Installer globale e attivazione progetto: marker, blocco `AGENTS.md`, `CLAUDE.md`, conflitti, dry-run, backup, deattivazione, guida | V3-1 | Preservazione byte, idempotenza, rollback |
 | **V3-4** | Plugin sottile `msfs-knowledge` e 4 tool, registrazione condizionale, trasporto, timeout/cancellazione, consenso | V3-2, V3-3 | Progetti non attivati senza tool/spawn; attivati con 4 tool |
 | **V3-5** | Migrazione da V2, upgrade installer, dismissione agenti V2, legacy/rollback | V3-4 | Cache V2 intatta fino a import esplicito; rollback completo |
+| **V3-5.1** | Localizzazione IT/EN della GUI Desktop con i18n nativo, fallback inglese, selezione automatica dalla lingua OpenCode; **bloccante per il rilascio V3-5** | V3-5 GUI | Catalogo EN/IT, nessuna stringa UI hardcoded, fallback EN verificato |
 | **V3-6** | Pilota, benchmark, verifica Linux/Windows/TUI/Desktop e cutover | Tutte | Integrità, prestazioni, UX e compatibilità verificate |
 
 ## 5. Piano definitivo V3-1
