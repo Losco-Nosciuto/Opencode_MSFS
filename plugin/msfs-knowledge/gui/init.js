@@ -229,6 +229,140 @@ function setFailure(message) {
     changed.Fire()
   }
 
+
+  // --- V3.6 native Form approval orchestration ---------------------------
+  const activeApprovals = new Map()
+  let approvalCreating = null
+  let approvalBusy = false
+
+  function approvalTitleKey(question) {
+    return question?.kind === "operation" ? "approval.operation.title" : "approval.title"
+  }
+
+  function approvalDescription(question) {
+    if (question?.kind === "operation") {
+      const op = question.operation || {}
+      const summary = op.title || op.entryId || op.op || ""
+      return t("approval.operation.description", { index: (question.index || 0) + 1, total: question.total || 0, summary })
+    }
+    return t("approval.description")
+  }
+
+  function approvalField(question) {
+    const initial = question?.kind !== "operation"
+    const opts = []
+    if (initial) {
+      opts.push({ value: question.options.approve_all, label: t("approval.option.approve_all"), description: t("approval.option.approve_all.desc") })
+      opts.push({ value: question.options.single_entry, label: t("approval.option.single_entry"), description: t("approval.option.single_entry.desc") })
+      opts.push({ value: question.options.deny, label: t("approval.option.deny"), description: t("approval.option.deny.desc") })
+    } else {
+      opts.push({ value: question.options.approve, label: t("approval.option.approve"), description: t("approval.option.approve.desc") })
+      opts.push({ value: question.options.deny, label: t("approval.option.deny"), description: t("approval.option.deny.desc") })
+    }
+    return {
+      key: "decision",
+      type: "string",
+      title: t(approvalTitleKey(question)),
+      description: approvalDescription(question),
+      required: true,
+      custom: true,
+      options: opts,
+    }
+  }
+
+  async function createApprovalForm(session) {
+    const question = session.question
+    if (!question || !session.sessionId) return
+    if (approvalCreating === session.approvalId) return
+    approvalCreating = session.approvalId
+    try {
+      const options = session.projectRoot ? { directory: session.projectRoot } : undefined
+      const payload = {
+        title: t("approval.title"),
+        metadata: {
+          kind: "msfs-knowledge-approval",
+          approvalId: session.approvalId,
+          proposalId: session.proposalId,
+          batchDigest: session.batchDigest,
+          sessionId: session.sessionId,
+          projectRoot: session.projectRoot,
+          expiresAt: session.expiresAt,
+        },
+        fields: [approvalField(question)],
+      }
+      const res = await Server.RequestAsync("POST", `/api/session/${encodeURIComponent(session.sessionId)}/form`, payload, options)
+      const data = rpcPayload(res)
+      const formId = data?.data?.id
+      if (!res?.ok || !formId) return
+      const attach = await call("approvalAttach", { approvalId: session.approvalId, formId, sessionId: session.sessionId }, session.projectRoot)
+      if (!attach?.ok) return
+      activeApprovals.set(session.approvalId, { ...session, formId })
+    } catch {
+    } finally {
+      approvalCreating = null
+    }
+  }
+
+  async function resolveApprovalForm(session) {
+    const options = session.projectRoot ? { directory: session.projectRoot } : undefined
+    const path = `/api/session/${encodeURIComponent(session.sessionId)}/form/${encodeURIComponent(session.formId)}`
+    if (!session.sessionId || !session.formId) return
+    try {
+      const res = await Server.RequestAsync("GET", path, undefined, options)
+      if (!res?.ok) {
+        activeApprovals.delete(session.approvalId)
+        await call("approvalInvalidate", { approvalId: session.approvalId, formId: session.formId }, session.projectRoot).catch(() => {})
+        return
+      }
+      const data = rpcPayload(res)?.data
+      const state = data?.state
+      if (!state || state.status === "pending") return
+      activeApprovals.delete(session.approvalId)
+      if (state.status === "cancelled") {
+        await call("approvalAnswer", { approvalId: session.approvalId, formId: session.formId, cancelled: true }, session.projectRoot)
+        return
+      }
+      if (state.status === "answered") {
+        const answer = state.answer?.decision
+        const result = await call("approvalAnswer", { approvalId: session.approvalId, formId: session.formId, answer: String(answer ?? "") }, session.projectRoot)
+        const out = rpcPayload(result)
+        if (out?.ok && out?.kind === "next_question" && out?.question) {
+          await createApprovalForm(out)
+        }
+      }
+    } catch {
+    }
+  }
+
+  function approvalTick() {
+    if (approvalBusy) return
+    const route = currentRoute()
+    if (!route || !route.sessionId || !route.directory) return
+    approvalBusy = true
+    task.spawn(async () => {
+      try {
+        const res = await call("approvalSync", { sessionId: route.sessionId }, route.directory)
+        const out = rpcPayload(res)
+        const sessions = Array.isArray(out?.sessions) ? out.sessions : []
+        for (const session of sessions) {
+          if (session.formId) {
+            if (!activeApprovals.has(session.approvalId)) activeApprovals.set(session.approvalId, session)
+          } else if (session.question && (session.status === "awaiting_form" || session.status === "selecting")) {
+            if (!activeApprovals.has(session.approvalId)) await createApprovalForm(session)
+          }
+        }
+        for (const session of Array.from(activeApprovals.values())) {
+          await resolveApprovalForm(session)
+        }
+      } catch {
+      } finally {
+        approvalBusy = false
+      }
+    })
+  }
+
+  setInterval(approvalTick, 1500)
+
   ctx.AddPopover({
     id: "status",
     title: t("app.name"),
@@ -316,6 +450,7 @@ function setFailure(message) {
       const route = currentRoute()
       if (route && route.directory !== lastDirectory) refresh()
       else changed.Fire()
+      approvalTick()
     })
   } catch {}
 

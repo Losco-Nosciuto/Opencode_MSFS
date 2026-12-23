@@ -873,3 +873,130 @@ def deny_proposal(db_path: str | Path, proposal_id: str, *, note: str | None = N
             raise
     finally:
         conn.close()
+
+
+def apply_approval_decision(
+    db_path: str | Path,
+    proposal_id: str,
+    *,
+    approval_id: str,
+    channel: str = "desktop-form",
+    operation_indexes: list[int] | None = None,
+    now: _dt.datetime | None = None,
+    backup_dir: str | Path | None = None,
+) -> dict[str, Any]:
+    """Apply whole or validated selective batch and consume the original grant atomically."""
+    current = _now(now)
+    db = _require_db_file(db_path)
+    conn = store.connect(db)
+    try:
+        store.ensure_schema(conn)
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            session_row = conn.execute("SELECT * FROM approval_sessions WHERE approval_id=?", (approval_id,)).fetchone()
+            if session_row is None or session_row["proposal_id"] != proposal_id:
+                raise _err("E_APPROVAL_NOT_FOUND", "approval session not found", details={"approvalId": approval_id})
+            if session_row["status"] in ("cancelled", "expired", "invalidated", "denied", "superseded"):
+                raise _err("E_APPROVAL_INVALID_STATE", "approval session is not actionable", details={"status": session_row["status"]})
+            row = conn.execute("SELECT * FROM write_grants WHERE grant_id=?", (proposal_id,)).fetchone()
+            if row is None:
+                raise _err("E_PROPOSAL_NOT_FOUND", "proposal not found", details={"proposalId": proposal_id})
+            if row["status"] == "consumed":
+                link = conn.execute("SELECT * FROM approval_receipts WHERE approval_id=?", (approval_id,)).fetchone()
+                if link is not None and row["receipt_id"] == link["receipt_id"]:
+                    receipt_row = conn.execute("SELECT * FROM receipts WHERE receipt_id=?", (row["receipt_id"],)).fetchone()
+                    conn.execute("ROLLBACK")
+                    out = _receipt_dict(receipt_row)
+                    out["replayed"] = True
+                    return out
+                conn.execute("UPDATE approval_sessions SET status='superseded', updated_at=? WHERE approval_id=?", (_iso(current), approval_id))
+                conn.execute("COMMIT")
+                raise _err("E_APPROVAL_STALE", "proposal was already consumed by another channel", details={"proposalId": proposal_id, "receiptId": row["receipt_id"]})
+            if row["status"] == "revoked":
+                raise _err("E_PROPOSAL_NOT_PENDING", "proposal was denied", details={"proposalId": proposal_id, "status": "revoked"})
+            if row["status"] == "expired" or (row["status"] == "pending" and _parse_iso(row["expires_at"]) <= current):
+                conn.execute("UPDATE write_grants SET status='expired' WHERE grant_id=? AND status='pending'", (proposal_id,))
+                conn.execute("UPDATE approval_sessions SET status='expired', updated_at=? WHERE approval_id=?", (_iso(current), approval_id))
+                conn.execute("COMMIT")
+                raise _err("E_PROPOSAL_EXPIRED", "proposal expired", details={"proposalId": proposal_id})
+            if row["batch_digest"] != session_row["batch_digest"]:
+                raise _err("E_APPROVAL_STALE", "approval session digest does not match proposal")
+            payload = _read_payload(row["payload_json"])
+            digest = content_hash(payload)
+            if digest != row["batch_digest"]:
+                raise _err("E_PROPOSAL_TAMPERED", "stored proposal payload does not match its digest", details={"proposalId": proposal_id})
+            operations = payload.get("operations") or []
+            if operation_indexes is None:
+                applied_payload = payload
+                applied_digest = digest
+                applied_indexes = list(range(len(operations)))
+                applied_key = row["idempotency_key"]
+            else:
+                indexes = sorted(set(int(i) for i in operation_indexes))
+                if not indexes or any(i < 0 or i >= len(operations) for i in indexes):
+                    raise _err("E_APPROVAL_SUBSET", "invalid selective operation indexes", details={"indexes": indexes})
+                applied_payload = copy.deepcopy(payload)
+                applied_payload["operations"] = [copy.deepcopy(operations[i]) for i in indexes]
+                shape_errors = validate_proposal_shape(applied_payload)
+                if shape_errors:
+                    raise _err("E_APPROVAL_SUBSET", "selected operations do not form a valid batch", details={"errors": shape_errors})
+                applied_digest = content_hash(applied_payload)
+                applied_indexes = indexes
+                applied_key = str(payload["idempotencyKey"]) + ":subset:" + applied_digest[:16]
+            try:
+                doc, revisions, op_results = _simulate_proposal(conn, applied_payload, now=current, include_edition_row=True)
+            except EngineError as exc:
+                raise _err(
+                    "E_APPROVAL_DEPENDENCY_UNSATISFIED",
+                    "selected operations are incomplete or have unsatisfied dependencies",
+                    details={"cause": exc.code, "message": exc.message, "indexes": applied_indexes},
+                ) from exc
+            backup_path = _backup_for_approval(db, proposal_id, applied_digest, backup_dir)
+            _replace_all(conn, doc, revisions)
+            check = store._validate_connection(conn)
+            if not check.get("ok", False):
+                raise _err("E_PERSIST_VALIDATION", "post-apply validation failed", details={"errors": check.get("errors", [])})
+            edition_seq = int(conn.execute("SELECT max(seq) FROM edition_trail").fetchone()[0])
+            receipt_id = _receipt_id(proposal_id, applied_digest)
+            receipt_result = {
+                "summary": applied_payload["summary"],
+                "kind": applied_payload["kind"],
+                "operations": op_results,
+                "decisionChannel": channel,
+                "backup": str(backup_path),
+                "editionDate": current.date().isoformat(),
+                "originalProposalId": proposal_id,
+                "originalBatchDigest": digest,
+                "appliedBatchDigest": applied_digest,
+                "appliedOperationIndexes": applied_indexes,
+                "selective": operation_indexes is not None,
+            }
+            conn.execute(
+                "INSERT INTO receipts(receipt_id, grant_id, batch_digest, idempotency_key, edition_number, applied_at, result_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (receipt_id, proposal_id, applied_digest, applied_key, edition_seq, _iso(current), canonical_json(receipt_result)),
+            )
+            conn.execute(
+                "UPDATE write_grants SET status='consumed', consumed_at=?, receipt_id=? WHERE grant_id=? AND status='pending'",
+                (_iso(current), receipt_id, proposal_id),
+            )
+            conn.execute(
+                "UPDATE approval_sessions SET status='applied', receipt_id=?, updated_at=? WHERE approval_id=?",
+                (receipt_id, _iso(current), approval_id),
+            )
+            conn.execute(
+                "INSERT INTO approval_receipts(approval_id, proposal_id, original_digest, applied_digest, applied_operation_indexes_json, receipt_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (approval_id, proposal_id, digest, applied_digest, canonical_json(applied_indexes), receipt_id, _iso(current)),
+            )
+            conn.execute("COMMIT")
+        except Exception:
+            try:
+                conn.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            raise
+        receipt_row = conn.execute("SELECT * FROM receipts WHERE receipt_id=?", (receipt_id,)).fetchone()
+        out = _receipt_dict(receipt_row)
+        out["replayed"] = False
+        return out
+    finally:
+        conn.close()

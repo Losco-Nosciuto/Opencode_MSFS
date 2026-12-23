@@ -87,12 +87,14 @@ The standard `plan` agent can use `knowledge_search`, `knowledge_get` and `knowl
 
 ### Updates require explicit approval
 
-`knowledge_update` only stages a proposal as a pending grant. It cannot edit the database or apply entries. The workflow is:
+`knowledge_update` only stages a proposal as a pending grant. It cannot edit the database or apply entries. In OpenCode Desktop a deterministic native Form appears automatically in the originating session:
 
 1. An agent submits an ordinary proposal and receives a proposal ID and batch digest.
-2. You inspect it from a terminal with `knowledge proposals` / `knowledge review`.
-3. You explicitly approve or deny it from an interactive TTY. OpenCode `--auto` and permanent permissions cannot approve it.
-4. Approval applies the exact validated batch atomically, writes a receipt and a pre-write backup in the same transaction.
+2. The native Form offers **Approve the whole batch**, **Decide by single entry**, **Deny** and a native free-text **Open Question** (never an approval).
+3. Whole or selective approval is applied atomically with backup, receipt, revision checks and Edition Trail; unsatisfied dependencies are rejected, never auto-approved.
+4. The interactive terminal (`knowledge approve` / `deny`) remains the administrative fallback. OpenCode `--auto` and permanent permissions cannot answer the Form.
+
+See [`docs/V3_6_APPROVAL_FORM.md`](docs/V3_6_APPROVAL_FORM.md).
 
 Structural changes (categories, retitling, merging) and backups/restores are administrator CLI operations and are never exposed as agent tools.
 
@@ -286,6 +288,7 @@ The only V1-format files retained in `main` are the initial seed cache (`MSFS202
 | [`docs/V3_3_INSTALLER_DESIGN.md`](docs/V3_3_INSTALLER_DESIGN.md) | Installer, project activation and rollback design |
 | [`docs/V3_4_PLUGIN_DESIGN.md`](docs/V3_4_PLUGIN_DESIGN.md) | Plugin, tools and Plan read-only design |
 | [`docs/V3_5_GUI_FEEDBACK.md`](docs/V3_5_GUI_FEEDBACK.md) | Optional Desktop titlebar feedback, RPC, IT/EN localization and manual acceptance |
+| [`docs/V3_6_APPROVAL_FORM.md`](docs/V3_6_APPROVAL_FORM.md) | Native Form approval flow, atomic selective batches and local security model |
 
 ---
 

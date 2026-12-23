@@ -86,6 +86,52 @@ export const MsfsRpc = Rpc.define({
         additionalProperties: false,
       },
     },
+
+    approvalSync: {
+      input: {
+        type: "object",
+        properties: { sessionId: { type: "string" } },
+        required: ["sessionId"],
+        additionalProperties: false,
+      },
+      output: { type: "object", additionalProperties: true },
+    },
+    approvalAttach: {
+      input: {
+        type: "object",
+        properties: {
+          approvalId: { type: "string" },
+          formId: { type: "string" },
+          sessionId: { type: "string" },
+        },
+        required: ["approvalId", "formId", "sessionId"],
+        additionalProperties: false,
+      },
+      output: { type: "object", additionalProperties: true },
+    },
+    approvalInvalidate: {
+      input: {
+        type: "object",
+        properties: { approvalId: { type: "string" }, formId: { type: "string" } },
+        required: ["approvalId", "formId"],
+        additionalProperties: false,
+      },
+      output: { type: "object", additionalProperties: true },
+    },
+    approvalAnswer: {
+      input: {
+        type: "object",
+        properties: {
+          approvalId: { type: "string" },
+          formId: { type: "string" },
+          answer: { type: "string" },
+          cancelled: { type: "boolean" },
+        },
+        required: ["approvalId", "formId"],
+        additionalProperties: false,
+      },
+      output: { type: "object", additionalProperties: true },
+    },
   },
   events: {},
 })

@@ -51,7 +51,7 @@ export const TOOL_SPECS = [
   {
     name: "knowledge_update",
     description:
-      "Submit an ordinary knowledge update proposal (entry.insert / entry.update). This only stages a pending proposal: it never applies entries. Administrative approval is a separate explicit CLI step.",
+      "Submit an ordinary knowledge update proposal (entry.insert / entry.update). This only stages a pending proposal: it never applies entries. Administrative approval uses the deterministic native Form in OpenCode Desktop; the interactive terminal remains an alternative administrative channel.",
     action: "msfs_knowledge_update",
     input: {
       type: "object",
@@ -333,6 +333,10 @@ export async function executeTool({ ctx, toolName, input, context, runtime, time
     throw new Error("E_PLUGIN_PERMISSION_UNAVAILABLE: permission.assert unavailable");
   }
   const invocation = buildInvocation(toolName, input, runtime);
+  if (toolName === "knowledge_update" && invocation.command) {
+    if (typeof context?.sessionID === "string" && context.sessionID) invocation.command.push("--session-id", context.sessionID);
+    if (typeof context?.agent === "string" && context.agent) invocation.command.push("--agent", context.agent);
+  }
   const result = await runner({
     runtime,
     command: invocation.command,
@@ -694,4 +698,80 @@ export async function assertProjectActive({ runtime, directory, runner = runEngi
     throw new Error("E_PROJECT_NOT_ACTIVE: project activation is not operational");
   }
   return project;
+}
+
+
+// --- V3.6 approval control plane ------------------------------------------
+
+async function runKnowledgeJson({ runtime, args, runner = runEngineProcess, timeoutMs = 30000, signal, env = process.env }) {
+  if (!runtime) throw new Error("E_PLUGIN_RUNTIME_UNAVAILABLE: runtime is not installed");
+  const result = await runner({
+    runtime,
+    command: [runtime.python, "-I", runtime.launcherPy, "knowledge", ...args],
+    stdin: null,
+    timeoutMs,
+    signal,
+    env,
+  });
+  if (result.cancelled || result.timedOut || result.error || result.code !== 0) {
+    const failure = decodeEngineError(result);
+    const err = new Error(`${failure.code}: ${failure.message}`);
+    err.code = failure.code;
+    err.details = failure.details;
+    throw err;
+  }
+  try {
+    return JSON.parse((result.stdout || "").trim());
+  } catch {
+    throw new Error("E_PLUGIN_ENGINE_OUTPUT: invalid JSON");
+  }
+}
+
+export async function approvalSync({ runtime, directory, sessionId, runner, signal, env = process.env }) {
+  if (!sessionId || !directory) return { ok: true, sessions: [] };
+  const out = await runKnowledgeJson({
+    runtime,
+    args: ["approval", "sync", "--session-id", sessionId, "--project-root", directory],
+    runner, signal, env,
+  });
+  return out;
+}
+
+export async function approvalAttach({ runtime, approvalId, formId, sessionId, runner, signal, env = process.env }) {
+  return await runKnowledgeJson({
+    runtime,
+    args: ["approval", "attach", "--approval-id", approvalId, "--form-id", formId, "--session-id", sessionId],
+    runner, signal, env,
+  });
+}
+
+export async function approvalInvalidate({ runtime, approvalId, formId, runner, signal, env = process.env }) {
+  return await runKnowledgeJson({
+    runtime,
+    args: ["approval", "invalidate", "--approval-id", approvalId, "--form-id", formId],
+    runner, signal, env,
+  });
+}
+
+export async function approvalAnswer({ runtime, approvalId, formId, answer, cancelled, runner, signal, env = process.env }) {
+  const args = ["approval", "answer", "--approval-id", approvalId, "--form-id", formId];
+  if (answer !== undefined && answer !== null) args.push("--answer", String(answer));
+  if (cancelled) args.push("--cancelled");
+  return await runKnowledgeJson({ runtime, args, runner, signal, env });
+}
+
+export async function approvalDelivered({ runtime, approvalId, runner, signal, env = process.env }) {
+  return await runKnowledgeJson({
+    runtime,
+    args: ["approval", "delivered", "--approval-id", approvalId],
+    runner, signal, env,
+  });
+}
+
+export async function approvalOutcome({ runtime, approvalId, runner, signal, env = process.env }) {
+  return await runKnowledgeJson({
+    runtime,
+    args: ["approval", "outcome", "--approval-id", approvalId],
+    runner, signal, env,
+  });
 }

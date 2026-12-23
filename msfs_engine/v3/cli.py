@@ -22,7 +22,7 @@ from ..errors import EngineError
 from ..jsonutil import StrictJSONError, loads_strict
 from ..receipts import dumps
 from . import config as config_mod
-from . import installer, project, store, write
+from . import approval, installer, project, store, write
 
 
 class _Parser(argparse.ArgumentParser):
@@ -172,7 +172,7 @@ def _review_to_stderr(proposal: dict[str, Any]) -> None:
 
 def _cmd_submit(args: argparse.Namespace) -> dict[str, Any]:
     payload = _read_json_arg(args.file, label="proposal")
-    return write.submit_proposal(_resolve_db_arg(args), payload, ttl_seconds=args.ttl_seconds)
+    return write.submit_proposal(_resolve_db_arg(args), payload, session_id=getattr(args, "session_id", None), agent=getattr(args, "agent", None), ttl_seconds=args.ttl_seconds)
 
 
 def _cmd_proposals(args: argparse.Namespace) -> dict[str, Any]:
@@ -381,6 +381,33 @@ def _cmd_project_restore(args: argparse.Namespace) -> dict[str, Any]:
     return _confirm_action(args, preview_fn=preview, apply_fn=apply)
 
 
+def _cmd_approval_delivered(args: argparse.Namespace) -> dict[str, Any]:
+    return approval.mark_outcome_delivered(_resolve_db_arg(args), args.approval_id)
+
+
+def _cmd_approval_outcome(args: argparse.Namespace) -> dict[str, Any]:
+    return approval.get_outcome(_resolve_db_arg(args), args.approval_id)
+
+
+def _cmd_approval_sync(args: argparse.Namespace) -> dict[str, Any]:
+    return approval.sync_approvals(_resolve_db_arg(args), session_id=args.session_id, project_root=str(_path(args.project_root)))
+
+
+def _cmd_approval_attach(args: argparse.Namespace) -> dict[str, Any]:
+    return approval.attach_form(_resolve_db_arg(args), args.approval_id, form_id=args.form_id, session_id=args.session_id)
+
+
+def _cmd_approval_invalidate(args: argparse.Namespace) -> dict[str, Any]:
+    return approval.invalidate_form(_resolve_db_arg(args), args.approval_id, form_id=args.form_id)
+
+
+def _cmd_approval_answer(args: argparse.Namespace) -> dict[str, Any]:
+    return approval.answer_approval(
+        _resolve_db_arg(args), args.approval_id, form_id=args.form_id,
+        answer=getattr(args, "answer", None), cancelled=bool(getattr(args, "cancelled", False)),
+    )
+
+
 def _cmd_restore(args: argparse.Namespace) -> dict[str, Any]:
     _require_interactive_tty()
     backup_path = _path(args.backup)
@@ -447,6 +474,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_submit.add_argument("--db", required=False, metavar="PATH")
     p_submit.add_argument("--file", required=True, metavar="PATH|-", help="proposal JSON file or '-' for stdin")
     p_submit.add_argument("--ttl-seconds", type=int, default=write.DEFAULT_TTL_SECONDS)
+    p_submit.add_argument("--session-id")
+    p_submit.add_argument("--agent")
     p_submit.set_defaults(handler=_cmd_submit)
 
     p_proposals = ksub.add_parser("proposals", help="list pending/decided proposals")
@@ -548,6 +577,40 @@ def build_parser() -> argparse.ArgumentParser:
     p_prestore.add_argument("--dry-run", action="store_true")
     p_prestore.add_argument("--yes", action="store_true")
     p_prestore.set_defaults(handler=_cmd_project_restore)
+
+    p_approval = ksub.add_parser("approval", help="native-Form approval sessions (internal Desktop control channel)")
+    papp = p_approval.add_subparsers(dest="approval_command", required=True)
+    pa_sync = papp.add_parser("sync")
+    pa_sync.add_argument("--db", required=False, metavar="PATH")
+    pa_sync.add_argument("--session-id", required=True)
+    pa_sync.add_argument("--project-root", required=True)
+    pa_sync.set_defaults(handler=_cmd_approval_sync)
+    pa_attach = papp.add_parser("attach")
+    pa_attach.add_argument("--db", required=False, metavar="PATH")
+    pa_attach.add_argument("--approval-id", required=True)
+    pa_attach.add_argument("--form-id", required=True)
+    pa_attach.add_argument("--session-id", required=True)
+    pa_attach.set_defaults(handler=_cmd_approval_attach)
+    pa_inv = papp.add_parser("invalidate")
+    pa_inv.add_argument("--db", required=False, metavar="PATH")
+    pa_inv.add_argument("--approval-id", required=True)
+    pa_inv.add_argument("--form-id", required=True)
+    pa_inv.set_defaults(handler=_cmd_approval_invalidate)
+    pa_ans = papp.add_parser("answer")
+    pa_ans.add_argument("--db", required=False, metavar="PATH")
+    pa_ans.add_argument("--approval-id", required=True)
+    pa_ans.add_argument("--form-id", required=True)
+    pa_ans.add_argument("--answer")
+    pa_ans.add_argument("--cancelled", action="store_true")
+    pa_ans.set_defaults(handler=_cmd_approval_answer)
+    pa_del = papp.add_parser("delivered")
+    pa_del.add_argument("--db", required=False, metavar="PATH")
+    pa_del.add_argument("--approval-id", required=True)
+    pa_del.set_defaults(handler=_cmd_approval_delivered)
+    pa_out = papp.add_parser("outcome")
+    pa_out.add_argument("--db", required=False, metavar="PATH")
+    pa_out.add_argument("--approval-id", required=True)
+    pa_out.set_defaults(handler=_cmd_approval_outcome)
 
     return parser
 

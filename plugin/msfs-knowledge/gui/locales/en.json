@@ -50,5 +50,19 @@
   "app.name": "OpenCode MSFS",
   "titlebar.title": "{{name}} — {{state}}: {{message}}",
   "error.unknown": "Operation failed",
-  "preview.file.unknown": "{{action}}"
+  "preview.file.unknown": "{{action}}",
+  "approval.title": "Knowledge Cache update approval",
+  "approval.description": "Choose how to handle this knowledge proposal. To ask a clarification or request changes, type it in the answer box below; that is not an approval.",
+  "approval.operation.title": "Approve operation {{index}} of {{total}}",
+  "approval.operation.description": "Operation {{index}} of {{total}}: {{summary}}. Approve or deny this operation; other operations are not changed implicitly.",
+  "approval.option.approve_all": "Approve the whole batch",
+  "approval.option.approve_all.desc": "Apply the entire proposed batch atomically.",
+  "approval.option.single_entry": "Decide by single entry",
+  "approval.option.single_entry.desc": "Review and approve or deny each operation separately.",
+  "approval.option.deny": "Deny",
+  "approval.option.deny.desc": "Reject the proposal without changing the cache.",
+  "approval.option.approve": "Approve operation",
+  "approval.option.approve.desc": "Include this operation in the selective batch.",
+  "approval.option.approve_op": "Approve operation",
+  "approval.option.deny_op": "Deny operation"
 }

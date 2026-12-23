@@ -136,6 +136,58 @@ CREATE INDEX idx_write_grants_digest ON write_grants(batch_digest);
 """
 
 
+
+MIGRATION_2_SQL = """
+CREATE TABLE approval_sessions (
+    approval_id TEXT PRIMARY KEY,
+    proposal_id TEXT NOT NULL REFERENCES write_grants(grant_id) ON DELETE RESTRICT,
+    batch_digest TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    project_root TEXT NOT NULL,
+    message_id TEXT,
+    nonce TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('awaiting_form','awaiting_decision','selecting','clarification','applied','denied','cancelled','expired','invalidated','superseded')),
+    form_id TEXT,
+    current_index INTEGER NOT NULL DEFAULT 0 CHECK (current_index >= 0),
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    clarification TEXT,
+    receipt_id TEXT,
+    CHECK (status <> 'applied' OR receipt_id IS NOT NULL)
+);
+
+CREATE UNIQUE INDEX idx_approval_one_active ON approval_sessions(proposal_id)
+    WHERE status IN ('awaiting_form','awaiting_decision','selecting','clarification');
+CREATE UNIQUE INDEX idx_approval_form ON approval_sessions(form_id)
+    WHERE form_id IS NOT NULL;
+
+CREATE TABLE approval_decisions (
+    approval_id TEXT NOT NULL REFERENCES approval_sessions(approval_id) ON DELETE CASCADE,
+    op_index INTEGER NOT NULL CHECK (op_index >= 0),
+    decision TEXT NOT NULL CHECK (decision IN ('approve','deny')),
+    decided_at TEXT NOT NULL,
+    PRIMARY KEY (approval_id, op_index)
+);
+
+CREATE TABLE approval_receipts (
+    approval_id TEXT PRIMARY KEY REFERENCES approval_sessions(approval_id) ON DELETE RESTRICT,
+    proposal_id TEXT NOT NULL REFERENCES write_grants(grant_id) ON DELETE RESTRICT,
+    original_digest TEXT NOT NULL,
+    applied_digest TEXT NOT NULL,
+    applied_operation_indexes_json TEXT NOT NULL,
+    receipt_id TEXT NOT NULL REFERENCES receipts(receipt_id) ON DELETE RESTRICT,
+    created_at TEXT NOT NULL
+);
+"""
+
+
+MIGRATION_3_SQL = """
+ALTER TABLE approval_sessions ADD COLUMN outcome_json TEXT;
+ALTER TABLE approval_sessions ADD COLUMN outcome_delivered INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX idx_approval_outcome_pending ON approval_sessions(session_id, outcome_delivered);
+"""
+
 def _checksum(sql: str) -> str:
     return hashlib.sha256(sql.encode("utf-8")).hexdigest()
 
@@ -146,6 +198,18 @@ MIGRATIONS: tuple[tuple[int, str, str, str], ...] = (
         "initial_v3_knowledge_store",
         _checksum(MIGRATION_1_SQL),
         MIGRATION_1_SQL,
+    ),
+    (
+        2,
+        "approval_sessions",
+        _checksum(MIGRATION_2_SQL),
+        MIGRATION_2_SQL,
+    ),
+    (
+        3,
+        "approval_outcome_delivery",
+        _checksum(MIGRATION_3_SQL),
+        MIGRATION_3_SQL,
     ),
 )
 

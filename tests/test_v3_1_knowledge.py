@@ -144,7 +144,7 @@ class V3KnowledgeFoundationTests(unittest.TestCase):
         info = store.info_db(self.db)
         self.assertTrue(info["ok"])
         self.assertTrue(info["integrity"]["ok"])
-        self.assertEqual(info["schemaVersion"], 1)
+        self.assertEqual(info["schemaVersion"], max(m[0] for m in MIGRATIONS))
         self.assertEqual(info["counts"]["entries"], 65)
 
     def test_category_and_entry_export_shapes(self) -> None:
@@ -215,12 +215,13 @@ class V3KnowledgeFoundationTests(unittest.TestCase):
         self.assertEqual(search["searchMode"], "fallback")
 
     def test_migrations_are_idempotent_and_checksum_verified(self) -> None:
+        latest = max(m[0] for m in MIGRATIONS)
         conn = store.connect(self.db)
         try:
-            self.assertEqual(store.ensure_schema(conn), 1)
-            self.assertEqual(store.ensure_schema(conn), 1)
-            self.assertEqual(store.schema_version(conn), 1)
-            self.assertEqual(conn.execute("SELECT count(*) FROM schema_migrations").fetchone()[0], 1)
+            self.assertEqual(store.ensure_schema(conn), latest)
+            self.assertEqual(store.ensure_schema(conn), latest)
+            self.assertEqual(store.schema_version(conn), latest)
+            self.assertEqual(conn.execute("SELECT count(*) FROM schema_migrations").fetchone()[0], len(MIGRATIONS))
             conn.execute("UPDATE schema_migrations SET checksum='deadbeef' WHERE version=1")
         finally:
             conn.close()
@@ -242,20 +243,22 @@ class V3KnowledgeFoundationTests(unittest.TestCase):
         import hashlib as _hashlib
         from msfs_engine.v3 import store as store_mod
 
+        latest = max(m[0] for m in MIGRATIONS)
+        future = latest + 1
         fake_sql = "CREATE TABLE future_probe (value TEXT NOT NULL);"
-        fake = (2, "future_probe", _hashlib.sha256(fake_sql.encode()).hexdigest(), fake_sql)
+        fake = (future, "future_probe", _hashlib.sha256(fake_sql.encode()).hexdigest(), fake_sql)
         original = store_mod.pending_migrations
-        store_mod.pending_migrations = lambda applied: [fake] if 2 not in applied else []
+        store_mod.pending_migrations = lambda applied: [fake] if future not in applied else []
         try:
             conn = store_mod.connect(self.db)
             try:
-                self.assertEqual(store_mod.ensure_schema(conn), 2)
-                self.assertEqual(store_mod.schema_version(conn), 2)
+                self.assertEqual(store_mod.ensure_schema(conn), future)
+                self.assertEqual(store_mod.schema_version(conn), future)
             finally:
                 conn.close()
         finally:
             store_mod.pending_migrations = original
-        backup = self.db.with_name(self.db.name + ".pre-migration-v2.bak")
+        backup = self.db.with_name(self.db.name + f".pre-migration-v{future}.bak")
         self.assertTrue(backup.is_file())
         restored = self.root / "restored.sqlite"
         store.restore_database(backup, restored)

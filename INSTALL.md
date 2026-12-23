@@ -330,6 +330,17 @@ For the standard `plan` agent:
 
 The plan guard is enforced before `permission.assert` and before any engine process starts. `build` and custom agents can submit pending proposals normally; approval is never an agent tool.
 
+### Native Form approval in OpenCode Desktop (3.6.0)
+
+When a `knowledge_update` proposal is staged, the Desktop plugin automatically creates one native Form in the originating session with approval choices in IT/EN:
+
+- Approve the whole batch
+- Decide by single entry
+- Deny
+- the native free-text box (Open Question, never an approval).
+
+Approval is verified by the engine against session, project, proposal, digest, nonce and expiry. Selective decisions are collected for every operation before any mutation; only approved operations are applied in a single transaction with backup, receipt and Edition Trail. Unsatisfied dependencies are reported and rejected. Cancelled, expired, stale, reload-invalidated and duplicate answers never mutate the cache. The terminal commands remain available as the administrative fallback. OpenCode MSFS is not an OS security boundary against same-user shell/API processes; see [`docs/V3_6_APPROVAL_FORM.md`](docs/V3_6_APPROVAL_FORM.md).
+
 ### Normal research workflow
 
 V3 is a knowledge cache, not an orchestrator. Your standard OpenCode workflow remains yours:
