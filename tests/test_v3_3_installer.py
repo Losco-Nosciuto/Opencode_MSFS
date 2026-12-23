@@ -100,7 +100,7 @@ class V3InstallerTests(unittest.TestCase):
         self.assertTrue(os.access(self.central / "bin" / "msfs-engine", os.X_OK))
         self.assertTrue((self.central / "bin" / "msfs-engine.cmd").is_file())
         self.assertTrue((self.central / "user" / "knowledge.sqlite").is_file())
-        self.assertEqual(store.validate_database(self.central / "user" / "knowledge.sqlite")["counts"]["entries"], 65)
+        self.assertEqual(store.validate_database(self.central / "user" / "knowledge.sqlite")["counts"]["entries"], 89)
         self.assertEqual(opencode_json.read_bytes(), before)
         plugin_dir = self.config_dir / "plugins" / "msfs-knowledge"
         self.assertTrue((plugin_dir / "package.json").is_file())
@@ -184,7 +184,7 @@ class V3InstallerTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         info = json.loads(proc.stdout)
         self.assertTrue(info["ok"])
-        self.assertEqual(info["counts"]["entries"], 65)
+        self.assertEqual(info["counts"]["entries"], 89)
         self.assertNotIn("decoy cwd package imported", proc.stderr + proc.stdout)
         proc = subprocess.run([str(launcher), "install-health"], cwd=str(decoy), env=env, text=True, capture_output=True, timeout=30)
         self.assertEqual(proc.returncode, 0, proc.stderr)

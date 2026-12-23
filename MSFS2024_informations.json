@@ -49,7 +49,7 @@
           "id": "9580789a-649e-59d7-821c-17423d1dcfe0",
           "title": "Custom vegetation assets for MSFS 2024 — addon Vegetation material (Foliage Mask slot); legacy Tree/Vegetation materials + Foliage Mask R/G/B (Mask/Translucency/WindMask) marked 'not currently used'; no wind/seasons for custom trees; community path: Speedtree + plane-atlas foliage; fs-base ships pines",
           "kind": "entry",
-          "claim": "Deep-dive research (source C) on **creating custom vegetation assets for MSFS 2024** — the official docs are a dead end for wind/season-reactive custom trees (legacy paths all marked not-currently-used), which explains why this topic is hard to find:\n\n**1. The addon ships a dedicated Vegetation material (fact cited, SDK).** `MSFS2024_Vegetation` (`blender/material/msfs_material_vegetation.py`): attributes = Base Color (+ texture), Emissive color/scale + day/night multipliers (+ texture), Alpha Mode (**defaults to OPAQUE**), Render Parameters (Draw Order Offset, No Cast Shadow, Double Sided, Flip Backface Normal, Disable Motion Blur, Roughness/Occlusion/Normal scale, Detail UV/Normal scale, Detail Blend Threshold), UV offset/tiling/rotation + clamp, Collision Material / Road Collision Material flags; textures = Base Color, OMR, Normal, Emissive, Detail Color/OMR/Normal, Blend Mask, **Foliage Mask**, Occlusion UV2. Registered as material type `msfs_vegetation` (`blender/utils/msfs_material_utils.py:42`); exported with material code `Vegetation` (`io/com/extensions/material/asobo_material_code.py:27,53`).\n\n**2. The 2020-era wind/translucency channels are OFF in 2024 (fact cited, official docs).** The FlightSim Materials / Textures / Parameters reference pages mark the entire legacy family as *\"not currently used in the simulation\"*: Tree material (no params), Vegetation material (only **Translucency** param — *not currently used*), Windflex (Move Detail Normal — *not currently used*), and the **Foliage Mask(R) Translucency(G) WindMask(B)** texture (Tree, Vegetation block, alongside Base Color / OMR / Normal / Emissive / Detail x3 / Blend Mask / Occlusion UV2) — the wind-mask channel exists in the spec but is documented as inactive. Consequence: **no documented engine hook makes custom trees react to wind/seasons in 2024**.\n\n**3. Community reality (empirical).** DevSupport 17494: custom (vegetation-polygon) trees **don't move / don't react to seasons** while sim trees do — \"break the immersion tremendously\". DevSupport 17365: vegetation rendering issues through buildings + unpopulated vegetation polygons. Working community pipeline (FSDeveloper 456116): **trees built in Speedtree, textured/exported through Blender, foliage as simple planes with an atlas texture**. Alpha/glass-era tricks: FakeTerrain material + Mask mode for tree alpha (FSDeveloper 454079, 2020-era). Known artifacts on foliage planes: sun/light reflection (FSDeveloper 457547), cross-plane shading (455131).\n\n**4. Sourcing — native assets are good (empirical, channel).** Channel (25/04/2024 — losconosciuto + mamu82): \"nella fs-base ci sono dei pini decenti\" — **fs-base ships decent pines** (pines/larches fit alpine/taiga scenery); reusing native fs-base trees beats building every tree.\n\n**5. Controlling native vegetation around your custom trees (empirical).** Native trees are placed procedurally; clearing them at a location uses the project's **vegetation override** (DevSupport 18406 snippet — 'vegetation override… turn off flightsim'); FSDeveloper 460420 shows 2024 exclude/override polygons not always removing third-party-scenery trees.\n\n**Negative evidence (inferred):** no Asobo ModelBehaviorDefs template exists for vegetation wind (scan of AircraftTypes/Misc found only aircraft wind vars + wind turbine) — 2024 vegetation wind/seasons are engine-internal for native trees, not an XML/behavior hook custom assets can subscribe to. Native 2024 tree tech (procedural species) remains engine-side.", 
+          "claim": "Deep-dive research (source C) on **creating custom vegetation assets for MSFS 2024** — the official docs are a dead end for wind/season-reactive custom trees (legacy paths all marked not-currently-used), which explains why this topic is hard to find:\n\n**1. The addon ships a dedicated Vegetation material (fact cited, SDK).** `MSFS2024_Vegetation` (`blender/material/msfs_material_vegetation.py`): attributes = Base Color (+ texture), Emissive color/scale + day/night multipliers (+ texture), Alpha Mode (**defaults to OPAQUE**), Render Parameters (Draw Order Offset, No Cast Shadow, Double Sided, Flip Backface Normal, Disable Motion Blur, Roughness/Occlusion/Normal scale, Detail UV/Normal scale, Detail Blend Threshold), UV offset/tiling/rotation + clamp, Collision Material / Road Collision Material flags; textures = Base Color, OMR, Normal, Emissive, Detail Color/OMR/Normal, Blend Mask, **Foliage Mask**, Occlusion UV2. Registered as material type `msfs_vegetation` (`blender/utils/msfs_material_utils.py:42`); exported with material code `Vegetation` (`io/com/extensions/material/asobo_material_code.py:27,53`).\n\n**2. The 2020-era wind/translucency channels are OFF in 2024 (fact cited, official docs).** The FlightSim Materials / Textures / Parameters reference pages mark the entire legacy family as *\"not currently used in the simulation\"*: Tree material (no params), Vegetation material (only **Translucency** param — *not currently used*), Windflex (Move Detail Normal — *not currently used*), and the **Foliage Mask(R) Translucency(G) WindMask(B)** texture (Tree, Vegetation block, alongside Base Color / OMR / Normal / Emissive / Detail x3 / Blend Mask / Occlusion UV2) — the wind-mask channel exists in the spec but is documented as inactive. Consequence: **no documented engine hook makes custom trees react to wind/seasons in 2024**.\n\n**3. Community reality (empirical).** DevSupport 17494: custom (vegetation-polygon) trees **don't move / don't react to seasons** while sim trees do — \"break the immersion tremendously\". DevSupport 17365: vegetation rendering issues through buildings + unpopulated vegetation polygons. Working community pipeline (FSDeveloper 456116): **trees built in Speedtree, textured/exported through Blender, foliage as simple planes with an atlas texture**. Alpha/glass-era tricks: FakeTerrain material + Mask mode for tree alpha (FSDeveloper 454079, 2020-era). Known artifacts on foliage planes: sun/light reflection (FSDeveloper 457547), cross-plane shading (455131).\n\n**4. Sourcing — native assets are good (empirical, channel).** Channel (25/04/2024 — losconosciuto + mamu82): \"nella fs-base ci sono dei pini decenti\" — **fs-base ships decent pines** (pines/larches fit alpine/taiga scenery); reusing native fs-base trees beats building every tree.\n\n**5. Controlling native vegetation around your custom trees (empirical).** Native trees are placed procedurally; clearing them at a location uses the project's **vegetation override** (DevSupport 18406 snippet — 'vegetation override… turn off flightsim'); FSDeveloper 460420 shows 2024 exclude/override polygons not always removing third-party-scenery trees.\n\n**Negative evidence (inferred):** no Asobo ModelBehaviorDefs template exists for vegetation wind (scan of AircraftTypes/Misc found only aircraft wind vars + wind turbine) — 2024 vegetation wind/seasons are engine-internal for native trees, not an XML/behavior hook custom assets can subscribe to. Native 2024 tree tech (procedural species) remains engine-side.",
           "status": "`fact (cited)` (SDK addon msfs_material_vegetation.py + material code registration; official docs pages fetched — Tree/Vegetation/Windflex materials, Foliage Mask texture, Vegetation & Windflex parameters all marked 'not currently used') + `empirical` (DevSupport 17494/17365/18406 snippets; FSDeveloper 456116/454079/457547/455131; channel fs-base pines 25/04/2024) + `inferred` (negative ModelBehaviorDefs scan → engine/material-driven wind, no documented custom-tree hook).",
           "statusValues": [
             "fact (cited)",
@@ -331,8 +331,8 @@
           "id": "15f9fb5a-7969-5a0d-908e-a96f5cf65c3d",
           "title": "Scenery collision boxes — don't Apply transforms, keep colliders outside the scaled hierarchy; 2024 colliders are children of the object auto-fitted to its bounding box; large world scale breaks collision detection",
           "kind": "entry",
-          "claim": "Channel rule (29/05/2024 — losconosciuto asks: \"le collision box funzionano bene? Non sclera non applicando la scala?\" — do collision boxes work well, doesn't it scale wrong if you don't apply the scale? → mamu82: \"Sì, solo non Applica le transform a tutto, loro le devi tenere fuori\" — **yes, just don't Apply transforms to everything — keep the collision boxes outside [the scaled hierarchy]**). losconosciuto: \"Perfetto!\". Practical workflow for scenery with colliders:\n\n**don't Apply transforms (Ctrl+A) to the whole hierarchy** — the MSFS colliders are auto-fitted children whose local transform must stay clean; and **keep collision boxes outside the scaled object chain**.\n\n**Mechanic, official (fact cited):** MSFS 2024 colliders are added via the Add menu (Shift+A); when an object is active, the collision is **added as a child of the active object and automatically scaled to match its bounding box**; the docs stress \"**IMPORTANT! Collisions are added as children of the active object. This is required for correct export**\" (Blender Plugin Properties — Simple Shape Collisions). Simple-shape collisions are **curve objects with a dedicated Geometry Nodes modifier** that defines the collision export properties; the addon ships the asset-library node groups `.MSFS_2024_Collision` (Collision Type: Road Collider / Ground Collider) and `.MSFS_2024_Bounding_Volume` (`datafiles/asset_library.py:11-24`).\n\n**Why scale breaks collisions (docs, fact cited):** the engine supports **box, sphere and cylinder colliders** (recommended over mesh/material collisions, esp. for scenery elements and airports); mesh collisions have a 65K-triangle limit (warning past 4096) and — the key line — \"**Collisions will not be properly detected if the vertices are too far from each other, in particular when the object has been scaled by a large amount in the world**, or its geometry hasn't got enough subdivisions\" (Collision Handling). Large scaling is the *documented* failure vector — the channel rule sidesteps it by keeping colliders out of scaled chains.\n\n**Exporter side (fact cited):** multi-export merges meshes and **reparents non-mesh objects (lights, collisions …)** (`io/exp/multi_export.py:739`) — colliders travel as independent objects with their own transform contract; baking parent transforms (Ctrl+A applies to hierarchical descendants) or scaling the parent chain distorts that clean transform.\n\n**Scope + version notes:** only **static (Scenery) objects detect collisions with the user aircraft** (docs); the Collision Handling page is legacy large-scale landscape guidance, superseded for large-scale modelling by **SimProp Containers** (2024). Community corroboration that collision export is exporter-version-sensitive: DevSupport 17794 — simple collisions failed in SU5 exporter v6.4.7 on Blender 3.6.",
-          "status": "`fact (cited)` (official docs — Blender Plugin Properties: child-of-object auto-fit + GN modifier colliders; Collision Handling: shape recommendation, 65K limit, large-scale breakage, static-only, SimPropContainer supersession; SDK addon: asset_library collision node groups + multi_export reparenting) + `empirical` (channel-tested workflow rule, 29/05/2024).",
+          "claim": "Channel rule (29/05/2024 — losconosciuto asks: \"le collision box funzionano bene? Non sclera non applicando la scala?\" — do collision boxes work well, doesn't it scale wrong if you don't apply the scale? → mamu82: \"Sì, solo non Applica le transform a tutto, loro le devi tenere fuori\" — **yes, just don't Apply transforms to everything — keep the collision boxes outside [the scaled hierarchy]**). losconosciuto: \"Perfetto!\". Practical workflow for scenery with colliders:\n\n**don't Apply transforms (Ctrl+A) to the whole hierarchy** — the MSFS colliders are auto-fitted children whose local transform must stay clean; and **keep collision boxes outside the scaled object chain**.\n\n**Mechanic, official (fact cited):** MSFS 2024 colliders are added via the Add menu (Shift+A); when an object is active, the collision is **added as a child of the active object and automatically scaled to match its bounding box**; the docs stress \"**IMPORTANT! Collisions are added as children of the active object. This is required for correct export**\" (Blender Plugin Properties — Simple Shape Collisions). Simple-shape collisions are **curve objects with a dedicated Geometry Nodes modifier** that defines the collision export properties; the addon ships the asset-library node groups `.MSFS_2024_Collision` (Collision Type: Road Collider / Ground Collider) and `.MSFS_2024_Bounding_Volume` (`datafiles/asset_library.py:11-24`).\n\n**Why scale breaks collisions (docs, fact cited):** the engine supports **box, sphere and cylinder colliders** (recommended over mesh/material collisions, esp. for scenery elements and airports); mesh collisions have a 65K-triangle limit (warning past 4096) and — the key line — \"**Collisions will not be properly detected if the vertices are too far from each other, in particular when the object has been scaled by a large amount in the world**, or its geometry hasn't got enough subdivisions\" (Collision Handling). Large scaling is the *documented* failure vector — the channel rule sidesteps it by keeping colliders out of scaled chains.\n\n**Exporter side (fact cited):** multi-export merges meshes and **reparents non-mesh objects (lights, collisions …)** (`io/exp/multi_export.py:739`) — colliders travel as independent objects with their own transform contract; baking parent transforms (Ctrl+A applies to hierarchical descendants) or scaling the parent chain distorts that clean transform.\n\n**Scope + version notes:** only **static (Scenery) objects detect collisions with the user aircraft** (docs); the Collision Handling page is legacy large-scale landscape guidance, superseded for large-scale modelling by **SimProp Containers** (2024). Community corroboration that collision export is exporter-version-sensitive: DevSupport 17794 — simple collisions failed in SU5 exporter v6.4.7 on Blender 3.6.\n\n**Update 2026-12-22 (SDK 1.8.2 / MSFS 2024):** Simple-shape collision gizmos also expose Ground Collider and Road Collider flags. The Blender add-on exports collision gizmos via ASOBO_gizmo_object with ASOBO_tags values Collision, Road, and Ground (io/com/extensions/object/asobo_gizmo_object.py). The Ground flag is the mechanism that lets SimObjects use a collision surface for ground altitude; it does not provide horizontal obstacle collision (see related entries).",
+          "status": "`fact (cited)` (official docs — Blender Plugin Properties: child-of-object auto-fit + GN modifier colliders and Ground/Road Collider flags; Collision Handling: shape recommendation, 65K limit, large-scale breakage, static-only, SimPropContainer supersession; Flightsim Materials: Ground Collision Material; SDK addon: asset_library collision node groups + multi_export reparenting + ASOBO_gizmo_object/ASOBO_tags Collision/Road/Ground export; DevSupport 10355/15158 staff Ground-flag statements) + `empirical` (channel-tested workflow rule, 29/05/2024; DevSupport Ground-flag SimObject tests).",
           "statusValues": [
             "fact (cited)",
             "empirical"
@@ -344,7 +344,11 @@
             "official docs — Collision Handling (box/sphere/cylinder colliders recommended over mesh collisions; 65K-triangle limit, warning past 4096; 'Collisions will not be properly detected if the vertices are too far from each other, in particular when the object has been scaled by a large amount in the world'; only static Scenery objects detect collisions; legacy page superseded by SimProp Containers) — https://docs.flightsimulator.com/msfs2024/html/3_Models_And_Textures/Modeling/Landscape/Collision_Handling.htm",
             "SDK source — `Tools\\Blender\\addons\\io_scene_gltf2_msfs_2024\\datafiles\\asset_library.py:11-24` (.MSFS_2024_Collision node group, Collision Type Road/Ground Collider; .MSFS_2024_Bounding_Volume)",
             "SDK source — `Tools\\Blender\\addons\\io_scene_gltf2_msfs_2024\\io\\exp\\multi_export.py:739` (merge meshes, reparent non-mesh objects: lights, collisions)",
-            "DevSupport 17794 — SU5 exporter v6.4.7 (Blender 3.6) simple-collisions export error (version sensitivity)"
+            "DevSupport 17794 — SU5 exporter v6.4.7 (Blender 3.6) simple-collisions export error (version sensitivity)",
+            "official docs — Flightsim Materials, Gameplay Parameters: Collision Material, Road Collision Material, Ground Collision Material — https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-materials/",
+            "SDK 1.8.2 source — Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/object/asobo_gizmo_object.py and io/com/extensions/material/asobo_tags.py (simple-shape Ground/Road Collider flags exported as ASOBO_tags Collision/Road/Ground; ASOBO_gizmo_object) — https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/plugins/blender-plugin/blender-plugin-properties/",
+            "DevSupport 10355 — Erratic behavior of simobjects on collision meshes — https://devsupport.flightsimulator.com/t/erratic-behavior-of-simobjects-on-collision-meshes/10355 (staff post 9 Ground flag; post 14 port and add the collision flag)",
+            "DevSupport 15158 — Road Collision parameter is ignored by Ground Vehicle SimObject — https://devsupport.flightsimulator.com/t/road-collision-parameter-is-ignored-by-ground-vehicle-simobject/15158 (staff: enable Ground collision in Blender material; SU3+ only)"
           ],
           "user": "losconosciuto, mamu82",
           "added": "2026-09-21",
@@ -355,6 +359,22 @@
             {
               "entryId": "dd4a7cc4-5dbe-55e1-a9fa-547afaed1703",
               "note": "optimization umbrella — collision vertex/face counts are an official minimize-metric; SimProp Containers supersede the legacy large-scale collision approach referenced in this entry"
+            },
+            {
+              "entryId": "5561c0ca-1112-5fe7-9fdb-33997f686512",
+              "note": "Ground flag semantics and SU3+ altitude support for SimObjects."
+            },
+            {
+              "entryId": "32e02cd4-335f-526b-b6ff-24e7c0550d58",
+              "note": "Consumer matrix: Ground-tagged surfaces give elevation only; full scenery collision is for avatar/user aircraft."
+            },
+            {
+              "entryId": "17996e35-9bb2-5e5d-b526-fabe1e44adf6",
+              "note": "Mesh-collision authoring path and non-camera consumers."
+            },
+            {
+              "entryId": "78d3478e-e3f2-538f-a885-e6610f224f1b",
+              "note": "Debug overlay for enabled vs disabled collision boxes."
             }
           ],
           "tags": [
@@ -369,9 +389,14 @@
             "geometry nodes",
             "asset library",
             "simprop containers",
-            "msfs2024"
+            "msfs2024",
+            "ground collision material",
+            "ground collider",
+            "road collider",
+            "asobo_gizmo_object",
+            "asobo_tags"
           ],
-          "_notes": "Channel rule (29/05/2024) + full-chain verification (SDK addon asset_library/multi_export, official Blender Plugin Properties + Collision Handling pages fetched in full, DevSupport 17794). The 'keep colliders outside the scaled hierarchy' rule combines the docs' child-object auto-fit mechanic with the documented large-scale collision breakage. Community search surfaced no dedicated thread on the apply-transforms/collider interaction; DevSupport 458197 (floatplane 'climbing' colliders) is tangential, not cited."
+          "_notes": "Channel rule (29/05/2024) + full-chain verification (SDK addon asset_library/multi_export, official Blender Plugin Properties + Collision Handling pages fetched in full, DevSupport 17794). The 'keep colliders outside the scaled hierarchy' rule combines the docs' child-object auto-fit mechanic with the documented large-scale collision breakage. Community search surfaced no dedicated thread on the apply-transforms/collider interaction; DevSupport 458197 (floatplane 'climbing' colliders) is tangential, not cited. | 2026-12-22: Added Ground/Road Collider flags, ASOBO_gizmo_object/ASOBO_tags export details, and cross-references to the new SimObject/scenery collision entries."
         },
         {
           "id": "b2352151-91d2-5325-8e98-95b4c743e185",
@@ -781,6 +806,814 @@
             "msfs2024"
           ],
           "_notes": "All simulation evidence is 2020/2021 community work, not re-tested in 2024. The scenery-object failure is one user's diagnosis. The 36-degree figure is arithmetic from a 360-degree clip over ten faces; the thread's own clock used 120 frames for a 3-face pyramid."
+        },
+        {
+          "id": "e6324365-dfd4-522e-a67c-5d236e707817",
+          "_notes": "Answers whether Animal/FlyingAnimal can act as rigid-body colliders for anchors. Official docs only document a single-point ground contact model; no per-limb contact API was found. Keep separate from the Ground-collider and SimObject-scenery collision-matrix entries.",
+          "added": "2026-12-22",
+          "claim": "MSFS 2024 Animal and FlyingAnimal SimObjects do not expose a per-limb or rigid-body contact model. The documented ground interaction is a single-point [contact_points] section (static_cg_height, static_pitch, wheel_radius) plus [DesignSpecs] and [WAYPOINT] parameters used by native ground AI. The SDK says [contact_points] controls the contact points for the SimObject with the ground and that creatures have no wheels but wheel_radius still defines the ground connection. The separate SimpleObjectSim category is the one documented as reacting to gravity and applied forces (aircraft seats, cargo); Animal/FlyingAnimal are not that category. Consequence: adding collision geometry to an animal does not create per-foot or landing contact detection; anchors and contact tolerances remain external metadata/control.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "dcdda7d6-ccca-5f40-80f2-d800d3822e64",
+              "note": "Animal SimObject creation pipeline and Bears sample structure; this entry isolates the ground-contact/physics model."
+            },
+            {
+              "entryId": "6cb28791-9c2b-56e2-9f51-22254cb77ccf",
+              "note": "Open question on placed Animal wander logic; movement source is separate from contact physics."
+            },
+            {
+              "entryId": "7202ea2c-1c9a-54df-a682-a505163de45c",
+              "note": "Skinned animal meshes cannot use Collision Material; the canonical Bears sample ships no collision geometry."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — sim.cfg, [contact_points] (static_cg_height, static_pitch, wheel_radius; 'controls the contact points for the SimObject with the ground'; creatures have no wheels but wheel_radius defines the ground connection) — https://docs.flightsimulator.com/msfs2024/retail/content-configuration/cfg-files/sim.cfg/",
+            "official docs — Living Things (humans, Animals, FlyingAnimals are SimObjects; water animals are Boats) — https://docs.flightsimulator.com/msfs2024/retail/content-configuration/modular-simobjects/simobjects/living-things/",
+            "official docs — Simple SimObjects ('no physics attached... will react to the physics around it'; moves with gravity and applied forces; category=SimpleObjectSim; aircraft seats and cargo) — https://docs.flightsimulator.com/msfs2024/retail/content-configuration/modular-simobjects/simobjects/simple-simobjects/",
+            "official docs — sim.cfg Examples, Ground Animal Bears example ([contact_points] + [DesignSpecs] + [WAYPOINT]) — https://docs.flightsimulator.com/msfs2024/retail/content-configuration/cfg-files/aircraft-sim/sim.cfg-examples/"
+          ],
+          "status": "`fact (cited)` (official sim.cfg contact_points and Simple SimObjects docs; Living Things docs).",
+          "statusValues": [
+            "fact (cited)"
+          ],
+          "supersedes": [],
+          "tags": [
+            "animal",
+            "flyinganimal",
+            "simobject",
+            "contact_points",
+            "physics",
+            "simpleobjectsim",
+            "ground contact",
+            "msfs2024"
+          ],
+          "title": "Animal and FlyingAnimal SimObjects use a single-point contact_points ground model plus native AI/waypoints, not per-limb or rigid-body collision; SimpleObjectSim is the physics-reactive category",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "7202ea2c-1c9a-54df-a682-a505163de45c",
+          "_notes": "Direct file inspection of the canonical Animal sample supports the negative claim. Do not generalize 'no collision ever' to all animals; the point is that the documented sample and skinned-mesh rules provide no animal-collision authoring route.",
+          "added": "2026-12-22",
+          "claim": "MSFS 2024 docs state that the Collision Material parameter cannot be used on a skinned mesh; the aircraft wheel workflow works around this with a separate non-skinned collision mesh. Animal LODs are skinned meshes: inspection of the SDK 1.8.2 Bears sample (BlackBear LOD00–LOD03.gltf) shows one skinned mesh per LOD and no ASOBO_gizmo_object, ASOBO_tags, Collision, or Ground collision data; its sim.cfg uses only [contact_points], [DesignSpecs] and [WAYPOINT]. Therefore putting Collision Material or a primitive collision gizmo inside the animal model is not a documented route for animal–scenery contact; colliders belong on the static target scenery.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "e6324365-dfd4-522e-a67c-5d236e707817",
+              "note": "Animal/FlyingAnimal documented ground interaction is single-point contact_points plus native AI, not rigid-body collision."
+            },
+            {
+              "entryId": "dcdda7d6-ccca-5f40-80f2-d800d3822e64",
+              "note": "Canonical custom-animal pipeline and Bears sample; this entry records the absence of collision geometry and the skinned-mesh limitation."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — Airframe Wheels, Wheel Collisions: 'you can't use the Collision Material parameter for a skinned mesh, and so you will need to make a simple collision mesh above the wheel and brakes parts' — https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/airframe/wheels/",
+            "SDK 1.8.2 sample — Samples/DevmodeProjects/SimObjects/Animals/Bears/PackageSources/SimObjects/Animals/MyCompany_Bears/model.BlackBear/BlackBear_LOD00..LOD03.gltf (one skinned mesh per LOD; extensionsUsed = ASOBO_normal_map_convention, ASOBO_unique_id, ASOBO_material_emissive; no ASOBO_gizmo_object, ASOBO_tags or collision data)",
+            "SDK 1.8.2 sample — .../MyCompany_Bears/sim.cfg (category=Animal; [contact_points], [DesignSpecs], [WAYPOINT] only)"
+          ],
+          "status": "`fact (cited)` (official wheels page: Collision Material cannot be used on a skinned mesh, separate non-skinned collision mesh used) + `empirical` (SDK Bears sample glTF and sim.cfg inspection, 2026-12-22).",
+          "statusValues": [
+            "fact (cited)",
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "skinned mesh",
+            "collision material",
+            "animal",
+            "bears",
+            "sample",
+            "simobject",
+            "msfs2024"
+          ],
+          "title": "Collision Material cannot be used on skinned meshes; Animal LODs are skinned and the canonical Bears Animal sample ships no collision geometry in any LOD",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "d3da33d2-4597-5728-8c47-80f84883014a",
+          "_notes": "Practical implication for landing perches and jump surfaces: author colliders in every LOD that may be active while an animal interacts. The exact runtime LOD threshold behaviour is not tested here.",
+          "added": "2026-12-22",
+          "claim": "MSFS 2024 scenery guidance says all scenery model LODs, with the exception of objects that aren't important for collision, need colliders; aircraft envelope collision meshes should likewise be generated for all LODs so a specific LOD does not fail to register collisions. The mesh-collider instruction to link the mesh to LOD0 is an export requirement, not a statement that one LOD's collider covers the others. If a landing target has a Ground-tagged collider only in LOD0, collision/elevation can disappear when a lower-detail LOD is active.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "15f9fb5a-7969-5a0d-908e-a96f5cf65c3d",
+              "note": "Existing collision-box authoring/transform entry; this entry covers per-LOD collider propagation."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — Scenery LODs: 'All scenery model LODs, with the exception of objects that aren't important for collision, need colliders. You should prefer using the collision shapes - rectangle, cylinder, sphere - over collidable materials.' — https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/landscape/scenery-lods/",
+            "official docs — Airframe Collision Meshes, Envelope Collision Mesh: generated for all LODs 'to prevent any specific LOD from not registering collisions' — https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/airframe/airframe-collision-meshes/",
+            "official docs — Scenery Collision Meshes: mesh collider linked to LOD0 is required for export — https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/landscape/scenery-collision-meshes/"
+          ],
+          "status": "`fact (cited)` (official Scenery LODs and Airframe Collision Meshes docs: colliders needed in all LODs) + `inferred` (LOD0-only collider may stop providing collision/elevation at other LODs).",
+          "statusValues": [
+            "fact (cited)",
+            "inferred"
+          ],
+          "supersedes": [],
+          "tags": [
+            "lod",
+            "collision",
+            "scenery",
+            "simobject",
+            "ground",
+            "msfs2024"
+          ],
+          "title": "All scenery LODs that can be active for collision need colliders; a collider present only in LOD0 can disappear when the LOD changes",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "b947fa99-15d8-599a-8164-ec27d5317bdb",
+          "_notes": "Closes a plausible false path for 'physical interaction' anchors. It is a negative/inferred conclusion; if a future SDK exposes a SimObject contact trigger, update or supersede this entry.",
+          "added": "2026-12-22",
+          "claim": "Scenery XML <Trigger> is deprecated in MSFS 2024 and covered only refuel/weather regions; mission XML SimMission.ProximityTrigger and SimMission.ObjectInteractionTrigger are mission elements tied to the user aircraft or user/POI interaction. No SDK documentation describes them as a general contact sensor for autonomous Animal/FlyingAnimal SimObjects. The WorldScript proximity-trigger pattern used for a hangar door is empirical and filters the user. Consequence: triggers are not a documented native contact API for Animal/FlyingAnimal SimObjects; contact detection for anchors must be implemented on the add-on side or rely on a verified mechanism.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "53c5d037-1e0e-534c-b4aa-3b26dbc89a65",
+              "note": "Existing empirical Pattern A proximity-trigger entry; this entry records that it is user/mission-facing, not an animal contact sensor."
+            },
+            {
+              "entryId": "dcdda7d6-ccca-5f40-80f2-d800d3822e64",
+              "note": "Animal SimObject configuration and movement; triggers are not part of its documented contact model."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — Scenery XML Properties, <Trigger>: deprecated in MSFS 2024, used for refuel/weather regions when the user's aircraft enters — https://docs.flightsimulator.com/msfs2024/retail/content-configuration/environment/scenery-objects/scenery-xml-properties/",
+            "official docs — Mission XML Properties, SimMission.ProximityTrigger (WhileInsideActions / OnEnterActions / OnExitActions for the user) and SimMission.ObjectInteractionTrigger (user interacts with a POI) — https://docs.flightsimulator.com/msfs2024/retail/content-configuration/mission-xml-files/mission-xml-properties/",
+            "FSDeveloper — Triggering hangar door animation in SimObject by distance (empirical WorldScript ProximityTrigger pattern, ObjectFilter User) — https://www.fsdeveloper.com/forum/threads/triggering-hangar-door-animation-in-simobject-by-distance.451392/"
+          ],
+          "status": "`fact (cited)` (official Scenery XML Properties and Mission XML Properties: Trigger deprecated, ProximityTrigger/ObjectInteractionTrigger user/mission-facing) + `inferred` (not a general autonomous-animal contact sensor).",
+          "statusValues": [
+            "fact (cited)",
+            "inferred"
+          ],
+          "supersedes": [],
+          "tags": [
+            "trigger",
+            "worldscript",
+            "mission",
+            "contact",
+            "animal",
+            "simobject",
+            "msfs2024"
+          ],
+          "title": "Mission and WorldScript triggers are not a general animal–scenery contact API — scenery Trigger is deprecated and mission triggers target user/POI interaction",
+          "updated": {
+            "date": "2026-12-23",
+            "note": "Sanitized wording: removed project-specific references; technical claim unchanged."
+          },
+          "user": null
+        },
+        {
+          "id": "5561c0ca-1112-5fe7-9fdb-33997f686512",
+          "_notes": "Direct evidence is strongest for the mesh Ground Collision Material. The simple-shape Ground Collider shares the exported Ground tag, but its equivalence for SimObject altitude is inferred from the export contract and staff wording; verify with a targeted Animal/FlyingAnimal test. Keep separate from the collision-box transform/scale entry.",
+          "added": "2026-12-23",
+          "claim": "In MSFS 2024 a collision surface can be tagged as ground so that SimObjects requesting their altitude treat it as the ground. Blender exposes this as Ground Collision Material on a mesh material (the Ground Collision Material gameplay parameter) and as Ground Collider on a Simple Shape Collision gizmo; the add-on exports both as an ASOBO_tags value Ground (asobo_tags.py, asobo_gizmo_object.py). Asobo staff (May 2025): \"We are adding a flag 'ground' that can be applied on collision surfaces. Objects that use this flag will behave similarly as the ground when a sim object is requesting its altitude.\" The flag was introduced with Sim Update 3 and is interpreted only by SU3+; SU2 and earlier ignore it. Blender plugin 4.3.4 (SU3 beta SDK 1.4.4) first exposed the material checkbox; SDK 1.8.2 plugin 7.4.3 includes it.\n\nScope and limits: this is ground-elevation/altitude support, not general obstacle collision. A user test (Nov 2026) reports mission-scripted and SimConnect-created SimObjects using Ground Collision Material for ground elevation only: they can climb ramps and stairs and also try to climb Ground-tagged walls, while untagged walls and obstacles are penetrated. Direct test evidence is strongest for the mesh Ground Collision Material; the simple-shape Ground Collider exports the same Ground tag but needs a direct altitude test with the target SimObject type and spawn path.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "15f9fb5a-7969-5a0d-908e-a96f5cf65c3d",
+              "note": "Existing collision-box workflow and transform/scale rules; this entry adds the Ground/Road flags and the SimObject ground-altitude semantics."
+            },
+            {
+              "entryId": "32e02cd4-335f-526b-b6ff-24e7c0550d58",
+              "note": "Consumer matrix: Ground-tagged surfaces provide elevation only; avatar and user aircraft retain full scenery collision."
+            },
+            {
+              "entryId": "5bce3872-c3e9-5c73-96e5-79f5a9261aa7",
+              "note": "Whether the Ground flag is honoured also depends on the SimObject spawn path."
+            },
+            {
+              "entryId": "17996e35-9bb2-5e5d-b526-fabe1e44adf6",
+              "note": "Mesh vs simple-shape collision authoring and non-camera consumers."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — Flightsim Materials, Gameplay Parameters: Collision Material, Road Collision Material, Ground Collision Material ('considered to be on the ground... used to define which part of an asset can be used by flora and fauna') — https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-materials/",
+            "official docs — Blender Plugin Properties, Simple Shape Collisions Properties (box/sphere/cylinder collision gizmos with Geometry Nodes modifier) — https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/plugins/blender-plugin/blender-plugin-properties/",
+            "SDK 1.8.2 source — Tools/Blender/addons/io_scene_gltf2_msfs_2024/blender/utils/msfs_material_utils.py (GROUNDCOLLISIONMATERIAL = 'Ground Collision Material', msfs_ground_collision_material); io/com/extensions/material/asobo_tags.py (exports AsoboTag GROUND); io/com/extensions/object/asobo_gizmo_object.py (exports Collision, Road, Ground tags for simple shapes); blender/msfs_gizmo.py; datafiles/asset_library.py",
+            "DevSupport 10355 — Erratic behavior of simobjects on collision meshes — https://devsupport.flightsimulator.com/t/erratic-behavior-of-simobjects-on-collision-meshes/10355 (Asobo staff post 9, 2025-05-09: Ground flag added; post 14, 2025-12-22: port and add the new collision flag; post 13 user confirms fix)",
+            "DevSupport 15158 — Road Collision parameter is ignored by Ground Vehicle SimObject — https://devsupport.flightsimulator.com/t/road-collision-parameter-is-ignored-by-ground-vehicle-simobject/15158 (staff posts 2/4/8: enable Ground collision in Blender material; introduced with SU3, Blender plugin 4.3.4; only interpreted by SU3+)",
+            "DevSupport 16670 — SU4: Simobjects type animal and people hovering above ground collision material — https://devsupport.flightsimulator.com/t/su4-simobjects-type-animal-and-people-hovering-above-ground-collision-material/16670 (SU4 1.6.5.0 regression, fixed in 1.6.11.0, user confirmed)",
+            "DevSupport 18797 — SimObject collisions disabled when placed through mission scripts (WorldScript) — https://devsupport.flightsimulator.com/t/simobject-collisions-disabled-when-placed-through-mission-scripts-worldscript/18797 (user post 3, 2026-11-25: Ground Collision Material gives ground elevation detection only, not obstacle collision)"
+          ],
+          "status": "`fact (cited)` (official Flightsim Materials Ground Collision Material description; SDK 1.8.2 Blender add-on source for Ground Collision Material and Ground Collider export tags; Asobo staff statements in DevSupport 10355 and 15158) + `empirical` (DevSupport 10355 fix confirmation, 16670 SU4 regression/fix, 18797 SimObject elevation-only test).",
+          "statusValues": [
+            "fact (cited)",
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "collision",
+            "ground collision material",
+            "ground collider",
+            "ground tag",
+            "simobject",
+            "altitude",
+            "scenery",
+            "msfs2024",
+            "su3"
+          ],
+          "title": "MSFS 2024 Ground Collision Material / Ground Collider — the Ground flag makes a collision surface report as ground to SimObjects (SU3+), for altitude support only",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "32e02cd4-335f-526b-b6ff-24e7c0550d58",
+          "_notes": "The statement that only avatar and user aircraft properly collide with scenery comes from a detailed user test (DevSupport 18797), not an Asobo statement; staff only logged the mission-script collision-disabled issue. Treat the horizontal-collision limitation as empirical but strongly corroborated by the Ground-flag mechanism and earlier reports.",
+          "added": "2026-12-23",
+          "claim": "MSFS 2024 collision behaviour for SimObjects against scenery is asymmetric. The official Collision Handling page states that only static scenery objects detect collisions with the user aircraft. A Nov 2026 DevSupport test reports that the only SimObjects that properly collide with scenery objects are the avatar and user aircraft. Mission-scripted GroundVehicle and SimpleObjectSim objects and SimObjects created with SimConnect_AICreateSimulatedObject_EX1 can use a Ground Collision Material for ground-elevation detection (ramps, stairs, platforms), but not for horizontal obstacle collision: untagged walls are penetrated, and Ground-tagged walls are treated as ground and climbed. Asobo staff (Dec 2025) said helipads already have collisions allowing SimObjects to spawn on top, while procedural buildings are not planned to receive the Ground flag.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "5561c0ca-1112-5fe7-9fdb-33997f686512",
+              "note": "Mechanism: Ground Collision Material / Ground Collider makes a surface behave as ground for SimObject altitude requests."
+            },
+            {
+              "entryId": "5bce3872-c3e9-5c73-96e5-79f5a9261aa7",
+              "note": "Collision activation depends on placement/spawn path; mission-script placement currently disables collisions."
+            },
+            {
+              "entryId": "17996e35-9bb2-5e5d-b526-fabe1e44adf6",
+              "note": "Mesh collision authoring and consumers; mesh collision is not camera-only."
+            },
+            {
+              "entryId": "78d3478e-e3f2-538f-a885-e6610f224f1b",
+              "note": "Debug > Collisions overlay shows enabled vs disabled collision boxes."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — Collision Handling: 'Currently only static (ie: Scenery) objects will detect collisions with the user aircraft' — https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/landscape/collision-handling/",
+            "official docs — Flightsim Materials, Gameplay Parameters: Ground Collision Material — https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-materials/",
+            "DevSupport 18797 — SimObject collisions disabled when placed through mission scripts (WorldScript) — https://devsupport.flightsimulator.com/t/simobject-collisions-disabled-when-placed-through-mission-scripts-worldscript/18797 (user post 3, 2026-11-25: ground elevation detection only; no horizontal collision; only avatar or user aircraft properly collide with scenery)",
+            "DevSupport 10355 — Erratic behavior of simobjects on collision meshes — https://devsupport.flightsimulator.com/t/erratic-behavior-of-simobjects-on-collision-meshes/10355 (staff post 9 Ground flag purpose; staff post 16, 2025-12-22: helipads already have collisions for spawning SimObjects, procedural buildings not planned)",
+            "DevSupport 16811 — Collisions for Walkaround Mode — https://devsupport.flightsimulator.com/t/collisions-for-walkaround-mode/16811 (staff confirms parented box collision works for walkaround; low-poly Collision Material chosen by user)"
+          ],
+          "status": "`fact (cited)` (official Collision Handling static-only caution; official Ground Collision Material definition; Asobo staff statement on helipads and procedural buildings in DevSupport 10355 post 16) + `empirical` (DevSupport 18797 user tests, Nov 2026; DevSupport 10355 user reports and staff confirmation of the Ground flag purpose).",
+          "statusValues": [
+            "fact (cited)",
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "collision",
+            "simobject",
+            "scenery",
+            "ground collision material",
+            "altitude",
+            "walkaround",
+            "avatar",
+            "user aircraft",
+            "msfs2024"
+          ],
+          "title": "MSFS 2024 SimObject-scenery collision matrix — AI and SimConnect SimObjects get only ground-elevation support from Ground-tagged surfaces; full scenery collision is limited to avatar and user aircraft",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "5bce3872-c3e9-5c73-96e5-79f5a9261aa7",
+          "_notes": "Staff acknowledged and logged the mission-script collision-disabled behaviour but did not confirm a root cause or fix. Recheck after sim updates before treating it as permanent. The report's SimConnect elevation-only observation is a single user test.",
+          "added": "2026-12-23",
+          "claim": "In MSFS 2024, SimObject collision activation depends on how the object is placed or spawned. DevSupport 18797 (Nov 2026) reports: Scenery Editor placement and DevMode SimObject Spawner both have working collisions (Spawner objects even while moving); mission-script placement via SimContain.Container has collisions disabled, shown by dashed collision bounding boxes in the Debug > Collisions overlay while directly placed objects show solid boxes. The SDK docs say dashed boxes mean collisions are disabled for that object. Asobo staff logged the mission-script issue in the backlog (Boris, 2026-11-24). The same report says scenery-placed SimObjects snap back after external WASM movement, so direct scenery placement is not a workaround for dynamic control; SimConnect_AICreateSimulatedObject_EX1 gets Ground-material elevation but no horizontal collision.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "5561c0ca-1112-5fe7-9fdb-33997f686512",
+              "note": "Ground flag is the elevation mechanism that remains available to some dynamically spawned SimObjects."
+            },
+            {
+              "entryId": "32e02cd4-335f-526b-b6ff-24e7c0550d58",
+              "note": "What collision support exists when collisions are enabled: elevation only for AI/SimConnect SimObjects."
+            },
+            {
+              "entryId": "78d3478e-e3f2-538f-a885-e6610f224f1b",
+              "note": "Debug > Collisions overlay is the diagnostic used to observe dashed (disabled) boxes."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "DevSupport 18797 — SimObject collisions disabled when placed through mission scripts (WorldScript) — https://devsupport.flightsimulator.com/t/simobject-collisions-disabled-when-placed-through-mission-scripts-worldscript/18797 (user tests 2026-11-24/25; staff post 2 logs issue in backlog; post 3 reports dashed vs solid debug boxes and Ground-material elevation-only behavior)",
+            "official docs — DevMode Debug menu, Collisions submenu: dashed bounding boxes mean collisions are disabled for that object — https://docs.flightsimulator.com/msfs2024/retail/devmode/menus/debug/",
+            "official docs — SimConnect_AICreateSimulatedObject_EX1 — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/ai-object/simconnect_aicreatesimulatedobject_ex1/"
+          ],
+          "status": "`empirical` (DevSupport 18797 user tests with debug overlay, Nov 2026; staff acknowledgement and backlog entry, not a confirmed fix) + `fact (cited)` (official Debug > Collisions docs for dashed = collisions disabled; SimConnect_AICreateSimulatedObject_EX1 documentation).",
+          "statusValues": [
+            "empirical",
+            "fact (cited)"
+          ],
+          "supersedes": [],
+          "tags": [
+            "collision",
+            "simobject",
+            "spawn",
+            "simcontain",
+            "worldscript",
+            "simobject spawner",
+            "simconnect",
+            "mission script",
+            "debug overlay",
+            "msfs2024"
+          ],
+          "title": "MSFS 2024 SimObject collision state depends on spawn path — mission-script SimContain.Container objects have collisions disabled; Scenery Editor and SimObject Spawner placements are enabled",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "17996e35-9bb2-5e5d-b526-fabe1e44adf6",
+          "_notes": "This entry corrects the common misconception that mesh collision is only for camera collisions. The docs mark the Scenery Collision Meshes and Collision Handling pages as legacy large-scale modelling guidance, but Asobo staff still reference the same collision system and Ground flag in 2025-2026 threads. The 65K/4096 limits and large-scale spacing warning are also summarized in the existing collision-box entry.",
+          "added": "2026-12-23",
+          "claim": "Mesh collision in MSFS 2024 is a general scenery collision path, not a camera-only feature. Scenery Collision Meshes documents an invisible low-poly mesh assigned an Invisible material with the Collision Material flag and linked to LOD0 (the link is required for export); the same page and Collision Handling document box/sphere/cylinder Simple Shape Collisions as the performance-preferred alternative. Consumers include the user aircraft and avatar/walkaround; the DevMode camera has a Collide With Scenery Objects option; DevSupport 10355 post 3 reports the same mesh is detected by camera collision and the player aircraft while being ignored by SimObjects; the material docs cite mouse interaction as a Collision Material use. Camera-specific meshes such as DRONE_COLLISION_IN and WINDSHIELD_COLLISION are named aircraft nodes for cockpit camera and Smart Cam behaviour, not the definition of scenery mesh collision. The Scenery Collision Meshes and Collision Handling pages carry a note that they are legacy guidance for large-scale modelling and are superseded by SimPropContainers.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "15f9fb5a-7969-5a0d-908e-a96f5cf65c3d",
+              "note": "Existing entry covers collision-box transforms, auto-fit and scale pitfalls; this entry covers the distinct mesh-collision authoring path and consumers."
+            },
+            {
+              "entryId": "5561c0ca-1112-5fe7-9fdb-33997f686512",
+              "note": "For SimObject altitude the mesh must carry the Ground flag; ordinary Collision Material is not enough."
+            },
+            {
+              "entryId": "32e02cd4-335f-526b-b6ff-24e7c0550d58",
+              "note": "Consumer matrix and horizontal-collision limitation for AI/SimConnect SimObjects."
+            },
+            {
+              "entryId": "78d3478e-e3f2-538f-a885-e6610f224f1b",
+              "note": "Debug overlay draws mesh collisions and cockpit DRONE_COLLISION_IN."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — Scenery Collision Meshes: Simple Shape Collisions and Mesh Collisions, Invisible + Collision Material + LOD0 link, 65K triangle limit and 4096 warning, legacy SimPropContainers note — https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/landscape/scenery-collision-meshes/",
+            "official docs — Collision Handling: box/sphere/cylinder recommended over mesh/material collisions; static-only caution; legacy SimPropContainers note — https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/landscape/collision-handling/",
+            "official docs — Flightsim Materials, Collision Material: collidable faces, e.g. mouse interaction — https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-materials/",
+            "official docs — Airframe Collision Meshes and Cockpit Collision Meshes and Occluders (DRONE_COLLISION_IN, WINDSHIELD_COLLISION, envelope collision mesh) — https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/airframe/airframe-collision-meshes/ and https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/cockpit/cockpit-collision-meshes-and-occluders/",
+            "official docs — DevMode Camera: Collide With Scenery Objects option — https://docs.flightsimulator.com/msfs2024/retail/devmode/menus/camera/",
+            "DevSupport 10355 — Erratic behavior of simobjects on collision meshes — https://devsupport.flightsimulator.com/t/erratic-behavior-of-simobjects-on-collision-meshes/10355 (post 3: same mesh detected by camera collision and player aircraft, ignored by SimObjects)"
+          ],
+          "status": "`fact (cited)` (official Scenery Collision Meshes, Collision Handling, Flightsim Materials, Airframe and Cockpit collision pages, DevMode Camera docs) + `empirical` (DevSupport 10355 post 3 same-mesh consumer report).",
+          "statusValues": [
+            "fact (cited)",
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "collision",
+            "collision material",
+            "mesh collision",
+            "scenery",
+            "simobject",
+            "camera collision",
+            "drone collision",
+            "msfs2024"
+          ],
+          "title": "MSFS 2024 scenery mesh collisions are not camera-only — Invisible + Collision Material mesh linked to LOD0 is consumed by user aircraft, avatar, camera and mouse; cockpit camera meshes are separate aircraft nodes",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "5c712b28-eff1-5981-b727-a55dd3c78932",
+          "_notes": "Central capability question for playable creatures. Do not overstate as impossible: it states that no native player-control mode is documented; external control is covered by the related entries.",
+          "added": "2026-12-23",
+          "claim": "MSFS 2024 non-aircraft SimObjects (Animal, FlyingAnimal, Boat, GroundVehicle, Human, etc.) are simulated, SimVar-controllable objects, but the documented player-flown object is the user aircraft. The SDK describes non-aircraft SimObjects as AI/living-world/scenery objects with category-specific configuration, and SimConnect's user-selectable object types are aircraft-like (airplane, helicopter, hot-air balloon), while animals are an AI SimObject type. No SDK page documents a native player input or possession mode for Animal/FlyingAnimal. A player-controlled creature therefore requires an addon control layer and either an aircraft host or external pose control. This is an absence of documented native mode, not proof of impossibility.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "dcdda7d6-ccca-5f40-80f2-d800d3822e64",
+              "note": "Animal SimObject creation pipeline and sample placement."
+            },
+            {
+              "entryId": "454ebccf-a2ab-5081-afac-748ff312f207",
+              "note": "External pose-control mechanism using AIReleaseControl, FREEZE_* and SimConnect_SetDataOnSimObject."
+            },
+            {
+              "entryId": "e8125564-47b4-5350-af64-8c750be61482",
+              "note": "Aircraft flight models and Animal/FlyingAnimal do not share aerodynamic flight dynamics."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — Non-Aircraft SimObjects (boats, ground vehicles, living things, simple SimObjects; simulated, SimVar-controllable, with their own configuration) — https://docs.flightsimulator.com/msfs2024/retail/content-configuration/modular-simobjects/simobjects/non-aircraft-simobjects/",
+            "official docs — Living Things (Animals, FlyingAnimals, Humans are SimObjects; category=Animal/FlyingAnimal) — https://docs.flightsimulator.com/msfs2024/retail/content-configuration/modular-simobjects/simobjects/living-things/",
+            "official docs — SimConnect EnumerateSimObjectsAndLiveries / SIMCONNECT_SIMOBJECT_TYPE (user-selectable aircraft types vs ANIMAL / USER_AVATAR types) — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/structures-and-enumerations/simconnect_simobject_type/",
+            "official docs — SimConnect_AICreateSimulatedObject_EX1 (creation of AI simulated objects, including non-aircraft) — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/ai-object/simconnect_aicreatesimulatedobject_ex1/"
+          ],
+          "status": "`inferred` + `unknown` (official docs describe user aircraft vs non-aircraft SimObjects; no native player-control mode for animals found).",
+          "statusValues": [
+            "inferred",
+            "unknown"
+          ],
+          "supersedes": [],
+          "tags": [
+            "animal",
+            "flyinganimal",
+            "simobject",
+            "player control",
+            "user aircraft",
+            "simconnect",
+            "msfs2024"
+          ],
+          "title": "MSFS 2024 player-controlled simulation is aircraft-centric — no native player-control mode is documented for Animal or FlyingAnimal SimObjects",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "454ebccf-a2ab-5081-afac-748ff312f207",
+          "_notes": "Works for aircraft; direct animal possession remains the experimental bridge. Keep the 'other object' wording separate from the aircraft-specific freeze wording.",
+          "added": "2026-12-23",
+          "claim": "SimConnect_AIReleaseControl transfers control of an AI aircraft, or other object, from the AI system to a SimConnect client; without it AI and client may fight. To prevent the simulation from updating latitude, longitude, altitude and attitude, MSFS exposes FREEZE_LATITUDE_LONGITUDE_SET, FREEZE_ALTITUDE_SET and FREEZE_ATTITUDE_SET (plus toggle and IS ... FREEZE ON SimVars). Writable aircraft SimVars include PLANE LATITUDE, PLANE LONGITUDE, PLANE ALTITUDE, PLANE HEADING DEGREES TRUE, PLANE PITCH DEGREES and PLANE BANK DEGREES, settable with SimConnect_SetDataOnSimObject. Community practice for an external flight model uses freeze events plus direct pose writes. The docs describe the freeze events for aircraft (user or AI controlled); AIReleaseControl says 'aircraft, or other object', but applying the full freeze + PLANE-variable pose control to Animal/FlyingAnimal is not verified.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "5c712b28-eff1-5981-b727-a55dd3c78932",
+              "note": "Player control is aircraft-centric by default; this is the external pose-control mechanism."
+            },
+            {
+              "entryId": "53f7329a-fbc9-5672-a0bc-f4a100a1b1e5",
+              "note": "SimConnect waypoint lists do not reliably move Animal SimObjects; manual pose control is the alternative to test."
+            },
+            {
+              "entryId": "d1ab5d10-152d-536c-a7fb-9caf11b35428",
+              "note": "Open question: whether this full mechanism works on Animal/FlyingAnimal."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — SimConnect_AIReleaseControl: transfer control of an aircraft, or other object, from AI to the SimConnect client; refers to FREEZE_* Event IDs — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/ai-object/simconnect_aireleasecontrol/",
+            "official docs — Miscellaneous Events, Freezing Position: FREEZE_LATITUDE_LONGITUDE_SET, FREEZE_ALTITUDE_SET, FREEZE_ATTITUDE_SET and toggles for aircraft (either user or AI controlled) — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/key-events/miscellaneous-events/",
+            "official docs — SimConnect_SetDataOnSimObject: changes data properties; references writable Simulation Variables and settable column — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/events-and-data/simconnect_setdataonsimobject/",
+            "official docs — Aircraft Miscellaneous Variables: PLANE LATITUDE, PLANE LONGITUDE, PLANE ALTITUDE, PLANE HEADING DEGREES TRUE and related aircraft pose variables, marked settable — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simvars/aircraft-simvars/aircraft-miscellaneous-variables/",
+            "forum.flightsimulator.com — Using an External Flight Dynamics Model to Drive MSFS Visuals (community pattern: freeze aircraft axes and set position/attitude via SimConnect_SetDataOnSimObject) — https://forums.flightsimulator.com/t/using-an-external-flight-dynamics-model-to-drive-msfs-visuals/510792"
+          ],
+          "status": "`fact (cited)` (official SimConnect_AIReleaseControl, Misc Events Freezing Position, SimConnect_SetDataOnSimObject and writable aircraft SimVars) + `unknown` (non-aircraft Animal/FlyingAnimal application untested).",
+          "statusValues": [
+            "fact (cited)",
+            "unknown"
+          ],
+          "supersedes": [],
+          "tags": [
+            "simconnect",
+            "aiReleaseControl",
+            "freeze",
+            "position",
+            "attitude",
+            "external flight model",
+            "aircraft",
+            "simobject",
+            "msfs2024"
+          ],
+          "title": "SimConnect_AIReleaseControl plus FREEZE_* events and writable pose SimVars allow external control of an AI or user aircraft's position and attitude",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "53f7329a-fbc9-5672-a0bc-f4a100a1b1e5",
+          "_notes": "Negative empirical finding for native waypoint movement on animals. It does not prove every Animal title behaves identically; test the specific category and spawn path.",
+          "added": "2026-12-23",
+          "claim": "SIMCONNECT_DATA_WAYPOINT defines a waypoint list sent to an AI object with SimConnect_SetDataOnSimObject; the AI pilot determines pitch, bank and heading when following waypoints. MSFS 2024 DevSupport reports show non-aircraft Animal SimObjects (for example, a giraffe spawned with SimConnect) not executing waypoint lists and staying in place despite receiving the waypoints. Therefore SimConnect waypoint lists are not a reliable movement mechanism for Animal/FlyingAnimal SimObjects; custom movement control is required if native AI cannot be driven this way.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "454ebccf-a2ab-5081-afac-748ff312f207",
+              "note": "Alternative external pose control via AIReleaseControl, freeze and writable pose SimVars."
+            },
+            {
+              "entryId": "6cb28791-9c2b-56e2-9f51-22254cb77ccf",
+              "note": "Placed Animal wander logic itself remains an open question."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — SIMCONNECT_DATA_WAYPOINT: list sent to an AI object; AI pilot determines pitch, bank and heading — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/structures-and-enumerations/simconnect_data_waypoint/",
+            "DevSupport 12932 — SimConnect_SetDataOnSimObject Waypoints on MSFS 2024 Objects (animal SimObject created but does not move on waypoints) — https://devsupport.flightsimulator.com/t/simconnect-setdataonsimobject-waypoints-on-msfs-2024-objects/12932",
+            "DevSupport 11811 — Simconnect samples contains old 2020 simobject names (giraffe stays in place in MSFS 2024; does not execute waypoint command) — https://devsupport.flightsimulator.com/t/simconnect-samples-contains-old-2020-simobject-names/11811"
+          ],
+          "status": "`empirical` (MSFS 2024 DevSupport reports; official SIMCONNECT_DATA_WAYPOINT docs define the AI waypoint mechanism).",
+          "statusValues": [
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "simconnect",
+            "waypoint",
+            "animal",
+            "simobject",
+            "ai",
+            "movement",
+            "msfs2024"
+          ],
+          "title": "SimConnect AI WAYPOINT LIST is documented for AI aircraft but MSFS 2024 reports show Animal SimObjects not following waypoint lists",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "fac51c44-16ba-56e1-959e-926ccf8bd8d8",
+          "_notes": "Input Events are documented for the current aircraft; an Animal SimObject is not an aircraft, so a standalone module may rely on Key Events or an aircraft host. Verify actual availability per host context.",
+          "added": "2026-12-23",
+          "claim": "MSFS 2024 WASM standalone modules are placed in a package's modules folder, are always loaded when the package is mounted, run single-threaded, and support update callbacks and SimConnect (including in-process SimConnect). The WASM Event API (fsEventsRegisterKeyEventHandler) registers a handler that receives all Key Events raised by the simulation; fsEventsTriggerKeyEvent triggers Key Events. SimConnect Input Events enumerates controllers and available InputEvents for the current aircraft, can subscribe to input-event changes (including all via hash 0), map hardware input to client events, and set input-event values. These are separate surfaces: Key Events are simulation events, while Input Events expose controller/hardware inputs tied to the current aircraft context.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "5c712b28-eff1-5981-b727-a55dd3c78932",
+              "note": "Input surfaces that can feed an addon control layer for a player-controlled creature."
+            },
+            {
+              "entryId": "454ebccf-a2ab-5081-afac-748ff312f207",
+              "note": "Pose-control mechanism that such a control layer would drive."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — WebAssembly: standalone modules in the modules folder are automatically loaded when mounted; single-threaded; update callbacks — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/wasm/webassembly/",
+            "official docs — Update Callbacks: standalone modules are always loaded and have no context parameter — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/wasm/update-callbacks/",
+            "official docs — Event API: fsEventsRegisterKeyEventHandler receives all Key Events raised by the simulation; fsEventsTriggerKeyEvent triggers events — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/wasm/event-api/event-api/",
+            "official docs — SimConnect Input Events: EnumerateControllers, EnumerateInputEvents, SubscribeInputEvent, SetInputEvent, MapInputEventToClientEvent_EX1 — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/inputevents/input-events/"
+          ],
+          "status": "`fact (cited)` (official WebAssembly, update callbacks, Event API and SimConnect Input Events docs).",
+          "statusValues": [
+            "fact (cited)"
+          ],
+          "supersedes": [],
+          "tags": [
+            "wasm",
+            "standalone",
+            "event api",
+            "key events",
+            "simconnect",
+            "input events",
+            "controllers",
+            "msfs2024"
+          ],
+          "title": "WASM standalone modules are always loaded and support update callbacks and SimConnect; Event API receives Key Events and SimConnect Input Events exposes hardware inputs",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "ef73534b-4fa7-5934-9d22-e1c4eb0f9ce2",
+          "_notes": "Useful as a native screen effect only on a user aircraft host; do not assume it works on non-aircraft SimObjects.",
+          "added": "2026-12-23",
+          "claim": "MSFS 2024 models night vision as an aircraft system. systems.cfg [NIGHT_VISION] has Available (0/1) and Intensity; when available, the pilot can toggle a night vision display and adjust intensity. The SDK exposes NIGHT VISION AVAILABLE, NIGHT VISION DISPLAYED and NIGHT VISION INTENSITY SimVars and key events NIGHT_VISION_DISPLAY_ON/OFF/SET/TOGGLE and NIGHT_VISION_INTENSITY_SET/INC/DEC. This is documented as an aircraft/pilot system; no equivalent system is documented for Animal/FlyingAnimal SimObjects.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "231db668-c1f3-5768-bcd9-ed91363fc438",
+              "note": "Camera API is the separate add-on camera; Night Vision is an aircraft system effect, not a camera-API filter."
+            },
+            {
+              "entryId": "7ac75bf3-25c5-5579-8d65-5308dd17c17e",
+              "note": "No general post-process hook is documented; Night Vision is a first-party aircraft system."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — systems.cfg [NIGHT_VISION]: Available, Intensity — https://docs.flightsimulator.com/msfs2024/retail/content-configuration/cfg-files/systems.cfg/",
+            "official docs — Aircraft System Variables, Night Vision: NIGHT VISION AVAILABLE, DISPLAYED, INTENSITY — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simvars/aircraft-simvars/aircraft-system-variables/",
+            "official docs — Aircraft General Systems Events, Night Vision: NIGHT_VISION_DISPLAY_* and NIGHT_VISION_INTENSITY_* — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/key-events/aircraft-general-systems-events/"
+          ],
+          "status": "`fact (cited)` (official systems.cfg [NIGHT_VISION], Aircraft System Variables and Aircraft General Systems Events).",
+          "statusValues": [
+            "fact (cited)"
+          ],
+          "supersedes": [],
+          "tags": [
+            "night vision",
+            "aircraft systems",
+            "systems.cfg",
+            "simvars",
+            "key events",
+            "msfs2024"
+          ],
+          "title": "Native night vision is an aircraft-level system configured in systems.cfg [NIGHT_VISION] and controlled via SimVars and Key Events",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "fd00c81f-6d11-5897-8b49-fc971966f657",
+          "_notes": "Important distinction: physics exists and affects aircraft; public query/visualisation is not confirmed. The JS thermal toggle is internal/unsupported, not a safe public dependency.",
+          "added": "2026-12-23",
+          "claim": "MSFS 2024 weather simulation can generate updrafts/thermals; DevMode Weather Sim debug exposes Updraft Visualisation (Lines/Particles), a Thermal Amount % slider and a red updraft arrow at the aircraft. JS_LISTENER_WEATHER contains TOGGLE_THERMAL_VISUALIZATION and ASK_UPDATE_TOGGLE_THERMAL_VISUALIZATION, but the listener documentation is WIP with empty parameters, and Asobo staff describe weather JS listeners as internal UX not intended for external developers (some add-ons use them unsupported). SimConnect_WeatherCreateThermal and SimConnect_WeatherRemoveThermal are deprecated. No documented public SimVar or API was found to query the thermal/updraft field at arbitrary positions or to show a thermal overlay in normal gameplay. The weather field can still affect an aircraft flight model through native lift/updraft physics.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "b50be4f8-15fe-5326-9c59-de4425e23c05",
+              "note": "AMBIENT WIND Y provides vertical wind only at the user aircraft position."
+            },
+            {
+              "entryId": "e8125564-47b4-5350-af64-8c750be61482",
+              "note": "Native aircraft flight models can be affected by thermals; Animal/FlyingAnimal do not inherit that model."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — DevMode Debug Weather Sim: Updraft Visualisation (Lines/Particles), Thermal Amount %, Show Wind Arrow red updraft arrow — https://docs.flightsimulator.com/msfs2024/retail/devmode/menus/debug_info/debug-weather-sim/",
+            "official docs — JS_LISTENER_WEATHER: TOGGLE_THERMAL_VISUALIZATION and ASK_UPDATE_TOGGLE_THERMAL_VISUALIZATION listed; page marked Work In Progress with empty parameter/description cells — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/javascript/coherent-listeners/js_listener_weather/",
+            "official docs — SimConnect API Reference: SimConnect_WeatherCreateThermal and SimConnect_WeatherRemoveThermal are Deprecated — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/simconnect-api-reference/",
+            "DevSupport 13629 — MSFS API's frustration (staff: the weather JS listener exists for internal UX, is not intended for external developers, and third-party weather access via this method is unsupported) — https://devsupport.flightsimulator.com/t/msfs-apis-frustration/13629"
+          ],
+          "status": "`fact (cited)` (official Debug Weather Sim, JS_LISTENER_WEATHER, SimConnect deprecations, staff statement) + `unknown` (no public runtime thermal-field query or player visualisation found).",
+          "statusValues": [
+            "fact (cited)",
+            "unknown"
+          ],
+          "supersedes": [],
+          "tags": [
+            "thermal",
+            "updraft",
+            "weather",
+            "visualisation",
+            "js listener",
+            "simconnect",
+            "deprecated",
+            "msfs2024"
+          ],
+          "title": "MSFS weather simulation generates thermals and updrafts, but no public runtime API to query the thermal field is documented; thermal visualisation is DevMode or internal JS listener, and SimConnect thermal creation/removal is deprecated",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "b50be4f8-15fe-5326-9c59-de4425e23c05",
+          "_notes": "Useful as a local variometer/updraft cue on a user aircraft host, not as a world thermal-field lookup.",
+          "added": "2026-12-23",
+          "claim": "MSFS 2024 exposes AMBIENT WIND X/Y/Z, AMBIENT WIND VELOCITY, AMBIENT WIND DIRECTION and STRUCT AMBIENT WIND. AMBIENT WIND Y is the vertical wind component in meters per second; STRUCT AMBIENT WIND gives X (latitude), Y (vertical) and Z (longitude) components in feet per second. The SDK notes that these ambient-wind SimVars are always calculated from the user aircraft position, regardless of camera position or selected aircraft. They are not a query for the wind or updraft field at an arbitrary world point; another object's local wind cannot be sampled through these variables.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "fd00c81f-6d11-5897-8b49-fc971966f657",
+              "note": "Weather simulation and thermals; no public field query documented."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — Miscellaneous Variables: AMBIENT WIND DIRECTION, VELOCITY, X, Y, Z and STRUCT AMBIENT WIND; note that each is calculated from the user aircraft position — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simvars/miscellaneous-variables/"
+          ],
+          "status": "`fact (cited)` (official Miscellaneous Variables notes).",
+          "statusValues": [
+            "fact (cited)"
+          ],
+          "supersedes": [],
+          "tags": [
+            "simvars",
+            "ambient wind",
+            "vertical wind",
+            "updraft",
+            "user aircraft",
+            "msfs2024"
+          ],
+          "title": "AMBIENT WIND Y and STRUCT AMBIENT WIND report vertical wind at the user aircraft position, not an arbitrary world sample",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "830bc609-95de-5559-b27c-ec1b02fc6435",
+          "_notes": "Negative evidence against using the native avatar as a shortcut for quadruped control. A test could still probe replacement, but nothing in the SDK documents it.",
+          "added": "2026-12-23",
+          "claim": "MSFS 2024 distinguishes the user aircraft from the user avatar: SIMCONNECT_SIMOBJECT_TYPE_USER_AVATAR identifies the user avatar, and environment variable IS AVATAR reports whether the user is in Avatar mode. Avatar/human SimObjects are configured as humans, and variable documentation explicitly limits IS CROUCH / IS TALKING to human SimObjects and the user avatar. The Procedural Characters SDK page is a stub with no meaningful content. No documented path substitutes an Animal/FlyingAnimal for the player avatar or makes an animal the walkaround character.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "5c712b28-eff1-5981-b727-a55dd3c78932",
+              "note": "No native animal player-control mode; avatar is a separate human-character mode."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — SIMCONNECT_SIMOBJECT_TYPE: USER_AVATAR and USER_CURRENT — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/structures-and-enumerations/simconnect_simobject_type/",
+            "official docs — Environment Variables: IS AVATAR; IS CROUCH / IS TALKING only for human SimObjects and the user avatar — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/environment-variables/ and https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simvars/miscellaneous-variables/",
+            "official docs — Procedural Characters: page marked as a stub with no meaningful information — https://docs.flightsimulator.com/msfs2024/retail/content-configuration/modular-simobjects/simobjects/procedural-characters/"
+          ],
+          "status": "`fact (cited)` (official SimConnect type, environment variables, human-SimObject notes, Procedural Characters stub) + `inferred` (no animal avatar substitution documented).",
+          "statusValues": [
+            "fact (cited)",
+            "inferred"
+          ],
+          "supersedes": [],
+          "tags": [
+            "avatar",
+            "human",
+            "animal",
+            "procedural character",
+            "simobject",
+            "msfs2024"
+          ],
+          "title": "No custom animal avatar substitution is documented — the user avatar is a human-character mode and procedural characters are a stub",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "dc76df6e-ba23-515a-8fe3-8f43d8ae9dee",
+          "_notes": "Critical for realistic ground contact. Before assuming runtime foot IK, verify what can actually be driven; otherwise precompose slope clips and restrict terrain.",
+          "added": "2026-12-23",
+          "claim": "MSFS 2024 exposes skeletal animation through exported clips, AnimGraph states/transitions/blend trees and ModelBehaviors; skinning is exported in glTF and animated by the animation system. No WASM, SimConnect or Vars API was found that exposes per-bone transforms or a generic runtime IK solver for Animal/FlyingAnimal skeletons. Named special cases such as jetway IK constraints or wheel collision workflows are not generic skeletal control APIs. Therefore runtime pose correction of a creature is limited to the animation/composition constructs actually supported (clips, layers, blend states, events, root/entity movement); arbitrary limb IK must be precomputed offline, restricted to supported constructs, or not assumed.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "dcdda7d6-ccca-5f40-80f2-d800d3822e64",
+              "note": "Animal animation configuration uses AnimGraph Walk/Idle on GROUND VELOCITY."
+            },
+            {
+              "entryId": "e8125564-47b4-5350-af64-8c750be61482",
+              "note": "Aircraft flight dynamics are separate; skeletal control limitations apply to all categories."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — Animation XML Properties (AnimGraph, BlendTreeState, Transition, Layer, events) — https://docs.flightsimulator.com/msfs2024/retail/content-configuration/models/animation-xml-properties/",
+            "official docs — Model Behaviors and Model XML: animation/behaviour driven by components and parameters — https://docs.flightsimulator.com/msfs2024/retail/content-configuration/models/modelbehaviors/model-behaviors/",
+            "official docs — WASM Vars API, Event API, Camera API, SimConnect API Reference (no generic bone or IK runtime API documented) — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/wasm/vars-api/vars-api/",
+            "official docs — Jetway IK constraints in model XML (special named feature, not a generic animal IK API) — https://docs.flightsimulator.com/msfs2024/retail/content-configuration/models/modelbehaviors/"
+          ],
+          "status": "`fact (cited)` (official AnimGraph, ModelBehaviors, glTF/skinning docs) + `unknown` (no documented generic runtime bone/IK API found).",
+          "statusValues": [
+            "fact (cited)",
+            "unknown"
+          ],
+          "supersedes": [],
+          "tags": [
+            "skeleton",
+            "bones",
+            "IK",
+            "animation",
+            "animgraph",
+            "modelbehaviors",
+            "animal",
+            "msfs2024"
+          ],
+          "title": "No documented runtime API drives individual bones or generic IK on Animal/FlyingAnimal skeletons; skeletal playback is clip and AnimGraph/ModelBehaviors based",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "e8125564-47b4-5350-af64-8c750be61482",
+          "_notes": "Clarifies why a powered soaring host is not equivalent to direct possession of a FlyingAnimal. It does not claim a host aircraft exactly reproduces bird flight.",
+          "added": "2026-12-23",
+          "claim": "MSFS 2024 aircraft use a flight model (flight_model.cfg and engine/propulsion configuration) computed from lift, drag, thrust, weight, wind and weather; the weather simulation's thermals/updrafts can act on an aircraft. Non-aircraft SimObjects such as Animal and FlyingAnimal use sim.cfg sections such as [DesignSpecs] (max speed, acceleration/deceleration constants) and [WAYPOINT], plus [contact_points] and animations; they are AI/movement SimObjects, not aircraft with aerodynamic surfaces. Therefore a FlyingAnimal SimObject does not automatically receive aircraft lift, thrust, drag or thermal updraft forces; only an aircraft-category host or a custom controller can reproduce that behaviour.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "5c712b28-eff1-5981-b727-a55dd3c78932",
+              "note": "Aircraft-host vs direct Animal control choice."
+            },
+            {
+              "entryId": "fd00c81f-6d11-5897-8b49-fc971966f657",
+              "note": "Thermals affect aircraft flight; no public field API documented."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — flight_model.cfg and aircraft flight model overview — https://docs.flightsimulator.com/msfs2024/retail/content-configuration/cfg-files/flight_model.cfg/",
+            "official docs — sim.cfg [DesignSpecs], [WAYPOINT], [contact_points] for Animal/FlyingAnimal (not an aircraft flight model) — https://docs.flightsimulator.com/msfs2024/retail/content-configuration/cfg-files/sim.cfg/",
+            "official docs — Living Things and Non-Aircraft SimObjects — https://docs.flightsimulator.com/msfs2024/retail/content-configuration/modular-simobjects/simobjects/living-things/",
+            "official docs — Weather simulation thermals/updrafts and aircraft flight model effects — https://docs.flightsimulator.com/msfs2024/retail/devmode/menus/debug_info/debug-weather-sim/"
+          ],
+          "status": "`fact (cited)` (official flight_model.cfg/aircraft flight model and non-aircraft sim.cfg docs) + `inferred` (Animal/FlyingAnimal do not use the aircraft aerodynamic model).",
+          "statusValues": [
+            "fact (cited)",
+            "inferred"
+          ],
+          "supersedes": [],
+          "tags": [
+            "flight model",
+            "aerodynamics",
+            "lift",
+            "thrust",
+            "thermals",
+            "animal",
+            "flyinganimal",
+            "msfs2024"
+          ],
+          "title": "Aircraft flight models are shaped by lift, thrust, wind and thermals; Animal/FlyingAnimal SimObjects do not inherit that aerodynamic flight model",
+          "updated": null,
+          "user": null
         }
       ],
       "crossReferences": []
@@ -2290,6 +3123,184 @@
             "math"
           ],
           "_notes": "Citations are from the local SDK 1.7.3 add-on source; online SDK is 1.8.2 (version gate 2026-11-07), and release notes 1.8.0/1.8.1/1.8.2 mention no bounding-sphere or LOD-sphere change (1.8.0's 'Bounding box displays more accurate' is a Scenery Editor item), so re-check on the next SDK update. Not verifiable from text: the LOD-viewer node group itself (`NodeGroupLibrary.LOD_VIEWER` = `assets/nodes/lod_viewer`, `.MSFS_2024_LOD_Viewer`) ships as a binary Blender asset, so the claim that the input drives the viewer's screen-size evaluation rests on the wiring (Camera + Bounding Sphere + LODn Screen Size inputs) plus the docs, not on readable node math - hence `inferred` for that link. 1.8.1 release notes announce the Blender LOD tools as new ('real-time LOD preview and screen size authoring directly in the Blender viewport'), which may mean the 1.7.3 add-on copy predates/slightly lags the announced version."
+        },
+        {
+          "id": "78d3478e-e3f2-538f-a885-e6610f224f1b",
+          "_notes": "Useful as the test diagnostic for collision checks; no specific test procedure is stored in the shared cache.",
+          "added": "2026-12-23",
+          "claim": "In MSFS 2024 Developer Mode, Debug > Collisions adds debug drawing for Simple Shape Collisions and Mesh Collisions of scenery and simulation objects, including the user aircraft. Dashed collision bounding boxes mean collisions are disabled in the engine for that object, while solid boxes indicate enabled collisions. The Mesh Collision checkbox also draws the cockpit DRONE_COLLISION_IN mesh. This is the direct diagnostic for collision tests.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "32e02cd4-335f-526b-b6ff-24e7c0550d58",
+              "note": "Consumer matrix and limitations that the debug overlay helps verify."
+            },
+            {
+              "entryId": "5bce3872-c3e9-5c73-96e5-79f5a9261aa7",
+              "note": "Spawn-path collision activation diagnosed with dashed vs solid boxes."
+            },
+            {
+              "entryId": "17996e35-9bb2-5e5d-b526-fabe1e44adf6",
+              "note": "Mesh collision authoring and non-camera consumers."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — DevMode Debug menu, Collisions submenu: Simple Shape Collisions and Mesh Collisions debug drawing; dashed boxes mean collisions disabled; Mesh Collision also renders DRONE_COLLISION_IN — https://docs.flightsimulator.com/msfs2024/retail/devmode/menus/debug/",
+            "DevSupport 18797 — SimObject collisions disabled when placed through mission scripts (WorldScript) — https://devsupport.flightsimulator.com/t/simobject-collisions-disabled-when-placed-through-mission-scripts-worldscript/18797 (dashed boxes for mission-placed SimObjects, solid for directly placed ones)"
+          ],
+          "status": "`fact (cited)` (official DevMode Debug menu, Collisions submenu) + `empirical` (DevSupport 18797 uses dashed vs solid boxes to diagnose mission-script collision state).",
+          "statusValues": [
+            "fact (cited)",
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "collision",
+            "debug",
+            "devmode",
+            "debug overlay",
+            "dashed bounding box",
+            "drone collision",
+            "simobject",
+            "msfs2024"
+          ],
+          "title": "MSFS 2024 collision debug overlay — Debug > Collisions draws Simple Shape and Mesh collisions; dashed bounding boxes mean collisions are disabled for that object",
+          "updated": {
+            "date": "2026-12-23",
+            "note": "Sanitized wording: removed project-specific references; technical claim unchanged."
+          },
+          "user": null
+        },
+        {
+          "id": "75c8cdaa-e972-514b-b543-91e4a0f0a3d2",
+          "_notes": "The absence of a generic building facility type is based on the documented facility-data surface and the forum report, not on an exhaustive engine audit. The settling test is a single uncorroborated forum report; label accordingly if updated.",
+          "added": "2026-12-23",
+          "claim": "There is no documented general SimConnect query for arbitrary static building footprints or collision meshes. SimConnect facility data exposes airport infrastructure (runways, taxi points/parking, jetways, tower coordinates) but has no generic BUILDING facility type; RequestDataOnSimObjectType is scoped to dynamic/AI objects, not baked BGL scenery. A July 2026 forum test reported that a SimConnect-spawned object placed over a hangar (ground-clamped or free-fall) settled at apron elevation, not roof height, indicating no collision interaction with that untagged building. Treat this as an empirical limitation, not proof of a permanent engine restriction; authored Ground-tagged surfaces are the documented mechanism for elevated SimObject support.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "5561c0ca-1112-5fe7-9fdb-33997f686512",
+              "note": "Authored Ground-tagged surfaces are the documented mechanism for elevated SimObject support."
+            },
+            {
+              "entryId": "32e02cd4-335f-526b-b6ff-24e7c0550d58",
+              "note": "Even on Ground-tagged surfaces, AI/SimConnect SimObjects get elevation only, not horizontal collision."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "forum.flightsimulator.com topic 772325 — SimConnect: expose building/scenery-object footprint or collision geometry via facility data (2026-07-30; single user test with ground-clamped and free-fall spawns over a hangar) — https://forums.flightsimulator.com/t/simconnect-expose-building-scenery-object-footprint-or-collision-geometry-via-facility-data/772325",
+            "official docs — SimConnect API Reference, Facility Data and RequestDataOnSimObjectType (airport/runway/taxi/parking/jetway facilities; dynamic/AI object enumeration) — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/",
+            "official docs — Collision Handling: only static scenery objects detect collisions with the user aircraft — https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/landscape/collision-handling/"
+          ],
+          "status": "`fact (cited)` (official SimConnect facility-data scope and dynamic-object APIs as documented; Collision Handling static-only caution) + `empirical` (single forum test in flightsimulator.com topic 772325, July 2026).",
+          "statusValues": [
+            "fact (cited)",
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "simconnect",
+            "facility data",
+            "collision",
+            "building footprint",
+            "scenery",
+            "simobject",
+            "spawn",
+            "altitude",
+            "msfs2024"
+          ],
+          "title": "MSFS 2024 has no general SimConnect query for static building footprints or collision geometry — facility data has no generic building node; a spawned object over an untagged building settled at apron elevation in a forum test",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "231db668-c1f3-5768-bcd9-ed91363fc438",
+          "_notes": "Camera lifetime is user-controlled and can be revoked; any creature-control camera must handle loss of acquisition and game-controlled fallbacks.",
+          "added": "2026-12-23",
+          "claim": "The MSFS 2024 Camera API (WASM and SimConnect) provides a unique add-on camera acquired through a queue; a second client can steal it and the previous client is notified. FsCameraData supports position and rotation relative to a SimObject, SimObject Datum, Eyepoint or World, an object ID, targeted position, pitch/bank/heading and FOV in radians. FsCameraFlag only exposes interaction and above-ground options. The API is beta; the user can revoke the addon camera or forbid future acquisition, and the simulation temporarily takes cameras back in menus, pause and RTC. World lockers keep scenery and SimObjects loaded around a camera position, require camera acquisition and are very resource-intensive; they should be removed when no longer needed.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "7ac75bf3-25c5-5579-8d65-5308dd17c17e",
+              "note": "Camera API exposes pose and FOV but no documented post-process or shader hook."
+            },
+            {
+              "entryId": "5c712b28-eff1-5981-b727-a55dd3c78932",
+              "note": "Camera can reference a SimObject, which matters for observing or controlling non-aircraft entities."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — WASM Camera API: dedicated add-on camera, acquisition queue, beta, revocation, game reclaims in menus/pause/RTC, world lockers — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/wasm/camera-api/camera-api/",
+            "official docs — FsCameraData: position/rotation referentials, SimObject ID, targetedPosition, PBH, FOV — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/wasm/camera-api/fscameradata/",
+            "official docs — FsCameraFlag: only FS_CAMERA_FLAG_INTERACTION and FS_CAMERA_FLAG_ABOVE_GROUND — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/wasm/camera-api/fscameraflag/",
+            "official docs — SimConnect Camera API (equivalent functions) — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/camera/camera-api/"
+          ],
+          "status": "`fact (cited)` (official Camera API, FsCameraData, FsCameraFlag and world locker docs).",
+          "statusValues": [
+            "fact (cited)"
+          ],
+          "supersedes": [],
+          "tags": [
+            "camera api",
+            "addon camera",
+            "fov",
+            "simobject",
+            "world locker",
+            "beta",
+            "msfs2024"
+          ],
+          "title": "Camera API provides a dedicated beta add-on camera with SimObject-relative pose and FOV, plus resource-intensive world lockers; the user can revoke it and the game reclaims it in menus, pause and RTC",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "7ac75bf3-25c5-5579-8d65-5308dd17c17e",
+          "_notes": "Limits 'special vision' designs: do not rely on undocumented screen-space shaders. Camera, UI overlays, VFX and native aircraft systems are the documented alternatives.",
+          "added": "2026-12-23",
+          "claim": "No SDK documentation describes an add-on API for screen-space post-processing, custom full-screen shaders or arbitrary render-pass replacement. The Camera API exposes pose, target, FOV and only interaction/above-ground flags; native Night Vision is an aircraft system effect. VFX are authored in the Visual Effects Editor as world/particle/template effects, not as full-screen image filters. Documented UI surfaces are aircraft HTML/JS gauges, EFB applications and toolbar panels; a general in-sim overlay is not guaranteed. A custom visual mode must therefore be built from supported camera settings, UI/gauge overlays, VFX or native aircraft systems, with fallback if a screen-space shader is required.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "231db668-c1f3-5768-bcd9-ed91363fc438",
+              "note": "Camera API is the documented camera surface; it has no post-process hook."
+            },
+            {
+              "entryId": "ef73534b-4fa7-5934-9d22-e1c4eb0f9ce2",
+              "note": "Native Night Vision is a documented first-party aircraft system effect, not a generic shader API."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — Camera API / FsCameraData / FsCameraFlag: pose, target, FOV and only interaction/above-ground flags — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/wasm/camera-api/camera-api/",
+            "official docs — Visual Effects Editor and VFX templates: particle/world effects, not screen-space post-processing — https://docs.flightsimulator.com/msfs2024/retail/devmode/editors/vfx-editor/the-visual-effects-editor/",
+            "official docs — JavaScript gauges, EFB API and toolbar/InGamePanels as documented UI hosts — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/javascript/javascript/ and https://docs.flightsimulator.com/msfs2024/retail/programming-apis/efb-api/efb-api/"
+          ],
+          "status": "`inferred` + `unknown` (no documented post-process/shader hook found; Camera API flags and VFX/UI docs define the available surfaces).",
+          "statusValues": [
+            "inferred",
+            "unknown"
+          ],
+          "supersedes": [],
+          "tags": [
+            "post-processing",
+            "shader",
+            "vfx",
+            "ui",
+            "hud",
+            "efb",
+            "gauge",
+            "msfs2024"
+          ],
+          "title": "No documented add-on API exists for screen-space post-processing or custom full-screen shaders; VFX are world and particle effects, while UI uses gauges, EFB or toolbar panels",
+          "updated": null,
+          "user": null
         }
       ],
       "crossReferences": []
@@ -2519,6 +3530,107 @@
             "msfs2024"
           ],
           "_notes": "Not yet tested in-sim. Do not build production content on the assumption that transitions fire on a StaticObject Scenery SimObj until confirmed."
+        },
+        {
+          "id": "943b8fc8-dfae-57b1-8f14-d0a140842e66",
+          "_notes": "Proposed fixture: static primitive and mesh Ground colliders, flat/edge/elevated 0.5–3 m, LOD0 vs LOD1, Animal and FlyingAnimal, native AI vs SimConnect-driven. Measure vertical error, edge/fall, landing continuity and whether any contact event exists.",
+          "added": "2026-12-22",
+          "claim": "Official MSFS 2024 docs and SDK 1.4.2+ notes say Ground-tagged collision surfaces are used by SimObjects as ground elevation, and the material docs mention flora and fauna. No official or corroborated community evidence was found for Animal/FlyingAnimal landing on narrow perches or ledges, edge/fall behavior, slopes or overhangs, behavior across LOD transitions, or externally driven animals (SimConnect/controller) versus native AI. A 2026 FSDeveloper thread about trains falling through/ignoring a solid MSFS 2024 bridge deck remains unresolved and does not establish that the Ground tag fixes landing/contact. Until tested, treat Ground colliders as a candidate elevation substrate, not as contact physics or a landing-event source.",
+          "confidence": null,
+          "kind": "openQuestion",
+          "related": [
+            {
+              "entryId": "e6324365-dfd4-522e-a67c-5d236e707817",
+              "note": "Animal ground interaction is single-point contact_points plus native AI; this question asks how far Ground-tagged scenery actually supports landing/edges."
+            },
+            {
+              "entryId": "7202ea2c-1c9a-54df-a682-a505163de45c",
+              "note": "Animal meshes are skinned and the canonical sample has no collision; colliders must be on static targets."
+            },
+            {
+              "entryId": "d3da33d2-4597-5728-8c47-80f84883014a",
+              "note": "Collider presence across LODs may affect whether a Ground surface is available at interaction time."
+            },
+            {
+              "entryId": "dcdda7d6-ccca-5f40-80f2-d800d3822e64",
+              "note": "Animal SimObject setup and Bears sample; test fixture basis."
+            },
+            {
+              "entryId": "6cb28791-9c2b-56e2-9f51-22254cb77ccf",
+              "note": "Native wander/waypoint behavior is itself open; external movement vs native AI is part of the test matrix."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — SDK Release Notes 1.4.2: 'Blender: Added \"ground\" tag for collision. Sim objects will use them as ground elevation.' — https://docs.flightsimulator.com/msfs2024/retail/introduction/sdk-release-notes/",
+            "official docs — Flightsim Materials, Ground Collision Material: considered on the ground, not road, can define which part of an asset is used by flora and fauna — https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-materials/",
+            "FSDeveloper — MSFS24 - bridges and simobjects (2026; trains still fall through/ignore bridge deck in MSFS 2024; Ground tag discussed, thread unresolved) — https://www.fsdeveloper.com/forum/threads/bridges-and-simobjects.460853/"
+          ],
+          "status": "`unknown` (no Animal/FlyingAnimal landing/edge/LOD/external-movement confirmation found) + `empirical` (FSDeveloper 2026 bridge/train thread unresolved; Ground tag exists per release notes).",
+          "statusValues": [
+            "unknown",
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "open question",
+            "ground collision",
+            "animal",
+            "flyinganimal",
+            "landing",
+            "anchor",
+            "lod",
+            "msfs2024"
+          ],
+          "title": "Do Ground-tagged static colliders support stable Animal/FlyingAnimal landing on perches and edges across LODs and when moved externally? (open question)",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "d1ab5d10-152d-536c-a7fb-9caf11b35428",
+          "_notes": "Test matrix: FlyingAnimal and Animal, native AI vs controller, create via SimConnect vs placed, freeze on/off, pose writes, camera follow, latency, drift and AI fighting.",
+          "added": "2026-12-23",
+          "claim": "AIReleaseControl says it transfers an aircraft, or other object, from AI to a SimConnect client, and official docs describe FREEZE_LATITUDE_LONGITUDE_SET / FREEZE_ALTITUDE_SET / FREEZE_ATTITUDE_SET plus writable PLANE pose SimVars for aircraft (user or AI controlled). It is not documented or verified whether this full combination works for Animal/FlyingAnimal SimObjects: whether freeze events affect them, whether PLANE LATITUDE/LONGITUDE/ALTITUDE/HEADING/PITCH/BANK can be written and persist, whether camera and SimConnect state can follow the object, and whether the AI movement fights the client. SimConnect AI waypoint lists failing for an Animal object and the absence of aerodynamic flight dynamics make this a separate, central experiment. Until tested, treat direct possession as experimental.",
+          "confidence": null,
+          "kind": "openQuestion",
+          "related": [
+            {
+              "entryId": "454ebccf-a2ab-5081-afac-748ff312f207",
+              "note": "The external pose-control mechanism documented for aircraft."
+            },
+            {
+              "entryId": "53f7329a-fbc9-5672-a0bc-f4a100a1b1e5",
+              "note": "Waypoint-based movement is not reliable for Animal SimObjects."
+            },
+            {
+              "entryId": "e8125564-47b4-5350-af64-8c750be61482",
+              "note": "Aerodynamic flight model and thermals are not inherited by Animal/FlyingAnimal."
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "official docs — SimConnect_AIReleaseControl, FREEZE_* events and SimConnect_SetDataOnSimObject — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/ai-object/simconnect_aireleasecontrol/",
+            "official docs — Freezing Position and writable PLANE pose SimVars — https://docs.flightsimulator.com/msfs2024/retail/programming-apis/key-events/miscellaneous-events/ and https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simvars/aircraft-simvars/aircraft-miscellaneous-variables/",
+            "DevSupport 12932 — SimConnect waypoint lists do not move an Animal object (adjacent negative evidence) — https://devsupport.flightsimulator.com/t/simconnect-setdataonsimobject-waypoints-on-msfs-2024-objects/12932"
+          ],
+          "status": "`unknown` (mechanism documented for aircraft/other objects; no confirmed Animal/FlyingAnimal runtime result found).",
+          "statusValues": [
+            "unknown"
+          ],
+          "supersedes": [],
+          "tags": [
+            "open question",
+            "simconnect",
+            "animal",
+            "flyinganimal",
+            "aiReleaseControl",
+            "freeze",
+            "possession",
+            "msfs2024"
+          ],
+          "title": "Does direct SimConnect possession of Animal/FlyingAnimal SimObjects work via AIReleaseControl, FREEZE_* events and SetDataOnSimObject? (open question)",
+          "updated": null,
+          "user": null
         }
       ],
       "crossReferences": []
@@ -2701,6 +3813,18 @@
     "title": "Edition trail",
     "intro": "One row per edition, newest first. Recorded by the **MSFS Cache Updater** agent; rows are never removed. (Section numbers cited in rows before 2026-09-21 refer to the pre-reorg layout.)",
     "rows": [
+      {
+        "date": "2026-12-23",
+        "summary": "Add 12 technical entries plus one open question on MSFS 2024 player control of non-aircraft SimObjects, SimConnect pose control and waypoint limits, camera API and night vision, thermal/updraft access, post-process/VFX limits, avatar restrictions, runtime bone/IK limits, aircraft-vs-animal flight models, and direct Animal possession."
+      },
+      {
+        "date": "2026-12-23",
+        "summary": "Resubmit six MSFS 2024 collision entries (Ground flag, SimObject-scenery collision matrix, spawn-path collision state, non-camera mesh collision, collision debug overlay, SimConnect geometry-query limitation) and update the existing collision-box entry with Ground/Road Collider flags and exporter tags."
+      },
+      {
+        "date": "2026-12-22",
+        "summary": "Add five complementary MSFS 2024 entries for animal contact and anchor research: Animal/FlyingAnimal single-point contact model vs SimpleObjectSim, skinned-mesh Collision Material restriction and Bears sample evidence, collider propagation across all active LODs, mission/WorldScript triggers are not an animal contact API, and an open question on Ground-tagged collider support for Animal/FlyingAnimal landing/edges/LODs."
+      },
       {
         "date": "2026-11-07",
         "summary": "Research edition (source C, ad-hoc batch of 2, 2026-11-07) - two verified entries on MSFS LOD screen-size math added to DevMode - Various: (1) MSFS 2024 LOD plugin bounding sphere AABB centre with half-diagonal radius (a483c3e3) - Asobo lod_tools_msfs_2024 builds the bounding sphere from an AABB of world-space evaluated mesh vertices, centre = AABB centre, radius = half the AABB diagonal; cross-reference added to Blender Pipeline. (2) MSFS LOD screen size FOV-aware formula vs MSFS 2020 FOV-blind formula (649bc812) - 2024-native screen_pct = min(100*r*lodFactor/(max(d,0.001)*tan(fov_y/2)), 1000) with live vertical FOV; 2020 legacy screen_pct = min(1000*r/d, 1000) surface-clamped and FOV-blind. Version gate local SDK 1.7.3 vs online 1.8.2. Ids gate 63 to 65 entries, 23 cross-references, 77 related."

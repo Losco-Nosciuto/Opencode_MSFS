@@ -62,7 +62,7 @@ class V3PluginInstallerTests(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
         info = json.loads(res.stdout)
         self.assertEqual(info["guidePath"], str(self.central / "docs" / "KNOWLEDGE_GUIDE.md"))
-        self.assertEqual(info["counts"]["entries"], 65)
+        self.assertEqual(info["counts"]["entries"], 89)
 
     @unittest.skipUnless(shutil.which("node"), "node unavailable")
     def test_installed_plugin_search_get_contract_uses_result_id(self) -> None:
@@ -177,7 +177,7 @@ console.log(JSON.stringify({ ok: true, id }));
         self.assertFalse((self.plugin_dir / "package.json").exists())
         self.assertFalse((self.central / "installation.json").exists())
         self.assertTrue(db.is_file())
-        self.assertEqual(store.validate_database(db)["counts"]["entries"], 65)
+        self.assertEqual(store.validate_database(db)["counts"]["entries"], 89)
 
 
 if __name__ == "__main__":
