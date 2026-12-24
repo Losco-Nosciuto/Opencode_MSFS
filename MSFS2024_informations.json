@@ -2226,6 +2226,601 @@
             "msfs2024"
           ],
           "_notes": "Source-C research 2026-09-23. Doc-tree contradiction noted (retail callout vs exporter docs + addon source); addon source treated as ground truth."
+        },
+        {
+          "id": "71e54124-4409-5652-b340-23506b5a1b87",
+          "_notes": "Shipped 1.8.3 JSON Schemas are stale relative to the exporter Python (e.g. UVOffSetU vs UVOffsetU; geometry_decal missing mode/underClearcoat/decalChan0-2; windshield_v3 missing ssrAttenuation/insect textures) — treat the Python exporter as ground truth.",
+          "added": "2026-12-24",
+          "claim": "The official Asobo Blender exporter for SDK 1.8.3 (`io_scene_gltf2_msfs_2024`, bl_info 8.4.3) exposes 22 material types plus the `NONE`/\"Disabled\" UI sentinel:\nStandard (`msfs_standard`), Decal (`msfs_decal`), Geo Decal Frosted (`msfs_geo_decal_frosted`), Windshield (`msfs_windshield`), Porthole (`msfs_porthole`), Glass (`msfs_glass`), Clearcoat (`msfs_clearcoat`), Parallax Window (`msfs_parallax_window`), Anisotropic (`msfs_anisotropic`), Hair (`msfs_hair`), Sub-surface Scattering (`msfs_sss`), Invisible (`msfs_invisible`), Fake Terrain (`msfs_fake_terrain`), Fresnel Fade (`msfs_fresnel_fade`), Environment Occluder (`msfs_environment_occluder`), Ghost (`msfs_ghost`), Geo Decal BlendMasked (`msfs_geo_decal_blendmasked`), Sail (`msfs_sail`), Propeller (`msfs_propeller`), Tree (`msfs_tree`), Vegetation (`msfs_vegetation`), Tire (`msfs_tire`).\nglTF discriminators: default/common for Standard; `ASOBO_material_geometry_decal.mode` = default/frosted/blendMasked; `ASOBO_material_windshield_v3`, `ASOBO_material_glass_v2`, `ASOBO_material_clear_coat_v2`, `ASOBO_material_parallax_window`, `ASOBO_material_anisotropic_v2`, `ASOBO_material_SSS`, `ASOBO_material_fresnel_fade`, `ASOBO_material_ghost_effect`, `ASOBO_material_fake_terrain`, `ASOBO_material_environment_occluder`, `ASOBO_material_invisible`, `ASOBO_material_sail`, `ASOBO_material_tire`, `ASOBO_material_foliage_mask`; `extras.ASOBO_material_code` = Porthole/Propeller/Tree/Vegetation; remaining types use only the common extension set.\nDrift between docs and exporter: Tire exists in the 1.8.3 exporter but is absent from the docs type list (docs mark it 'not currently used'); Windflex is in the docs type list but has no 1.8.3 exporter enum. Forced alpha on type switch: BLEND for Decal/GeoDecal/Windshield/Glass/FresnelFade/EnvironmentOccluder/Ghost/Invisible(preview), MASK for ParallaxWindow, OPAQUE for Propeller/Vegetation/Tire.\nVersion gate: live SDK catalog (sdk.flightsimulator.com/msfs2024/files/sdk.json) and local staged Core/Documentation installers both resolve to 1.8.3 (game version 1.9.0.0); the four material docs markdown files are byte-identical between 1.8.2 and 1.8.3.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "81cd568b-dc4b-575f-88a8-3d77e191c941",
+              "note": "exporter lineage"
+            },
+            {
+              "entryId": "8b9a8e05-a2eb-5912-a8f9-c47f707ae6b8",
+              "note": "no displacement/POM"
+            },
+            {
+              "entryId": "9580789a-649e-59d7-821c-17423d1dcfe0",
+              "note": "legacy Tree/Vegetation behaviour"
+            },
+            {
+              "entryId": "bfa51bad-ba48-5998-a054-a4540607f3d5",
+              "note": "closed extension set details"
+            },
+            {
+              "entryId": "04e7a29d-7368-505b-8548-e54ca0abb0ff",
+              "note": "authoring entry point"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_common.py:324-357 (UI enum)",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/blender/utils/msfs_material_utils.py:9-31 (MSFS2024_MaterialTypes)",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/msfs_material_extensions.py:44-82 (33 ordered extension handlers)",
+            "SDK 1.8.3 documentation installer (staged, product_version 1.8.3): Documentation/public/retail/models-and-textures/textures/materials/flightsim-materials/index.md",
+            "https://sdk.flightsimulator.com/msfs2024/files/sdk.json (live catalog, game 1.9.0.0, installers 1.8.3)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-materials/"
+          ],
+          "status": "`fact (cited)` — SDK 1.8.3 exporter Python + staged 1.8.3 docs + live SDK catalog.",
+          "statusValues": [
+            "fact (cited)"
+          ],
+          "supersedes": [],
+          "tags": [
+            "material",
+            "flightsim material",
+            "blender exporter",
+            "gltf",
+            "asobo extensions",
+            "catalog",
+            "sdk 1.8.3",
+            "version gate"
+          ],
+          "title": "MSFS 2024 FlightSim Materials catalog (SDK 1.8.3) — 22 Blender enum types, glTF discriminators, and exporter/docs drift",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "e028801a-ac5d-5699-888c-ea4b3c58b4dd",
+          "_notes": null,
+          "added": "2026-12-24",
+          "claim": "Shared FlightSim Material texture contract in MSFS 2024: use PNG or JPG; external image URIs only; texture slots use UV1; dimensions must be a multiple of 4 pixels and at least 8×8 (non-square allowed); only the filename is exported (relative path ignored) and resolution uses `texture.cfg` `[fltsim]` `fallback.N` folders (N starts at 1, no count limit).\nChannel packing: Base Color RGB is sRGB with linear alpha coverage; `Occlusion(R) Roughness(G) Metallic(B)` (ORM / OcclusionRoughnessMetallicTex) is linear with alpha ignored and is written to both `metallicRoughnessTexture` and `occlusionTexture` using the same texture index; normal maps must use DirectX (-Y) convention. 16-bpp lossless PNG is recommended for AO/ORM and UV2 16-bit greyscale AO/lightmaps because data is remapped before compression.\nCore glTF caveats: sampler info ignored (wrapping always CLAMP_TO_EDGE), custom tangents/sparse accessors/unique primitive modes other than TRIANGLES unsupported, inverse-bind matrices ignored, double-sided does not flip back-face normals. Compiler converts PNG→KTX2 (plus KTX2P streaming) and modifies pixel values for game shaders.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "8cf8364f-9f46-5c46-ab7c-9f8a50da91bf",
+              "note": "ORM naming"
+            },
+            {
+              "entryId": "86a65df2-cac3-5b3c-9b17-77461e23831c",
+              "note": "KTX2 compilation"
+            },
+            {
+              "entryId": "251f0b17-764f-5574-8c11-964ded5066f0",
+              "note": "detail-map compression rule"
+            },
+            {
+              "entryId": "9e9608e5-4f8a-58a4-b020-44eb14c2a89b",
+              "note": "texture budgets"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-material-textures/index.md",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/texturing-technical-information/index.md (multiple of 4, >=8x8, 16 bpp)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/msfs-2024-gltf-format/index.md",
+            "https://docs.flightsimulator.com/msfs2024/retail/content-configuration/textures/texture.cfg/index.md",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_common.py (baseColorTexture / metallicRoughnessTexture / occlusionTexture / normalTexture)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-material-textures/"
+          ],
+          "status": "`fact (cited)` — official 1.8.3 docs + exporter source.",
+          "statusValues": [
+            "fact (cited)"
+          ],
+          "supersedes": [],
+          "tags": [
+            "texture",
+            "orm",
+            "png",
+            "jpg",
+            "ktx2",
+            "uv1",
+            "texture.cfg",
+            "directx normal",
+            "gltf",
+            "contract"
+          ],
+          "title": "MSFS 2024 FlightSim Material shared texture contract — PNG/JPG UV1, 4-pixel-aligned dimensions, ORM channel packing, DirectX normals, filename-only + texture.cfg fallback",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "251f0b17-764f-5574-8c11-964ded5066f0",
+          "_notes": null,
+          "added": "2026-12-24",
+          "claim": "MSFS 2024 detail maps are a built-in layered-material mechanism without custom shaders. Detail Color(RGB) Alpha(A), Detail Occlusion(R) Roughness(G) Metallic(B) and Detail Normal use 0.5 as the neutral value when no Blend Mask is set (below 0.5 darkens/decreases, above lightens/increases; Detail Normal adds to the base normal); vertex alpha controls their influence.\nWhen a Blend Mask texture is set, the detail slots become Secondary Color(RGB) Alpha(A) and Secondary Occlusion(R) Roughness(G) Metallic(B): vertex alpha 1 shows the primary base texture, 0 shows the secondary texture, and intermediate values blend with sharpness controlled by `Blend Mask Threshold` / `ASOBO_material_detail_map.blendThreshold` (default 0.001; lower = sharper).\nCritical restriction: 'The simulation compresses the detail maps in a very specific way, which means these textures cannot be re-used in other texture slots. Using them for anything other than detail maps will cause them to be rendered incorrectly.' Separate texture files are needed even for identical pixel content or different tiling scales (community report, DevSupport 14075).",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "878422dd-5652-5a3f-aa2e-7ba7284de6a7",
+              "note": "vertex color blending"
+            },
+            {
+              "entryId": "870f4be8-569b-5737-9302-df2c78829cae",
+              "note": "alpha mode interactions"
+            },
+            {
+              "entryId": "e028801a-ac5d-5699-888c-ea4b3c58b4dd",
+              "note": "texture contract"
+            },
+            {
+              "entryId": "b33c351e-caee-50f9-8741-2c5910f8448c",
+              "note": "dirt workaround"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-material-textures/index.md (Detail Color, Detail ORM, Detail Normal, Blend Mask, Occlusion UV2)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-materials/index.md (Detail UV Scale / Normal Scale / Blend Mask Threshold)",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_detail_map.py",
+            "https://devsupport.flightsimulator.com/t/14075 (2025-04-29, detail map reuse at different scales)"
+          ],
+          "status": "`fact (cited)` + `empirical` — official docs + DevSupport report.",
+          "statusValues": [
+            "fact (cited)",
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "detail map",
+            "blend mask",
+            "vertex alpha",
+            "layered material",
+            "texture compression",
+            "workaround"
+          ],
+          "title": "MSFS 2024 detail maps and Blend Mask — 0.5-neutral additive detail textures, vertex-alpha control, dedicated compression, and secondary albedo/ORM swap",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "04e7a29d-7368-505b-8548-e54ca0abb0ff",
+          "_notes": null,
+          "added": "2026-12-24",
+          "claim": "In the MSFS 2024 Blender add-on, export reads `bpy.types.Material.msfs_*` datablock properties, not the Blender shader node tree. Official docs state: 'Modifying the shader nodes tree doesn't impact material export' — edit only the MSFS2024 Material Panel; Asobo confirmed viewport/sim mismatch is expected and advised against hand-editing shader nodes.\nConsequences: (1) custom Blender node graphs used to visualise vertex-colour painting must be switched back to the proper MSFS material before export; (2) animated UV properties must be keyframed on `msfs_uv_offset_u/v` etc., not on `ShaderNodeValue` nodes, and 'Sample Animations' must be enabled; (3) vertex colors are wired into the exported shader for tint/detail-blend masks even though the stock viewport preview does not show the tint (relevant to projected meshes and re-tinting).",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "878422dd-5652-5a3f-aa2e-7ba7284de6a7",
+              "note": "vertex-color tinting"
+            },
+            {
+              "entryId": "870f4be8-569b-5737-9302-df2c78829cae",
+              "note": "alpha cutoff no-op in node tree"
+            },
+            {
+              "entryId": "217ce75e-3780-5626-b8c9-0d839cd8ab0d",
+              "note": "animated material export"
+            },
+            {
+              "entryId": "71e54124-4409-5652-b340-23506b5a1b87",
+              "note": "22 type catalog"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/plugins/blender-plugin/the-blender-plugins/",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/plugins/blender-plugin/blender-plugin-properties/",
+            "https://devsupport.flightsimulator.com/t/17505 (2026-03-03, KHR extensions / node tree mismatch)",
+            "https://devsupport.flightsimulator.com/t/18336 (2026-08-15, ASOBO_property_animation UV offset export requirements)",
+            "https://devsupport.flightsimulator.com/t/15224 (2025-08, projected meshes base colour / vertex colour)",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/asobo_property_animation.py (CHANNEL_TARGET_PATHS)"
+          ],
+          "status": "`fact (cited)` + `empirical` — official docs, DevSupport, community investigation.",
+          "statusValues": [
+            "fact (cited)",
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "blender",
+            "material panel",
+            "shader nodes",
+            "vertex color",
+            "export",
+            "sample animations",
+            "workaround"
+          ],
+          "title": "MSFS 2024 Blender material panel is authoritative — shader node tree is cosmetic, enable Sample Animations, and keyframe msfs_* datablock properties",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "0737ed8d-cc74-5476-8334-6430df567eb6",
+          "_notes": null,
+          "added": "2026-12-24",
+          "claim": "MSFS 2024 `Decal` (`ASOBO_material_geometry_decal.mode = \"default\"`, forced BLEND, special pass between deferred and transparent) renders only over five base material types: Standard, ClearCoat, Anisotropic, FakeTerrain and SSS (SSS support added in SU3; Asobo stated Sail and Hair cannot receive decals due to technical limitations).\nUsage: per-component blend factors (`baseColorBlendFactor`, `metallicBlendFactor`, `roughnessBlendFactor`, `normalBlendFactor`, `emissiveBlendFactor`, `occlusionBlendFactor`, `normalOverrideFactor`, all default 1.0) linearly interpolate decal vs background; setting all to 0 except Normal=1 creates livery-aware rivets/panel lines (an albedo texture is still needed for its alpha). `Normal Mode` 0 = underlying surface normal, 1 = decal mesh normal, intermediate = blend. `Decal Channel Masks` (Scenery/Terrain/SimObject; `decalChan0/1/2` force-exported for mode=default) must have at least one box checked or the decal is invisible.\nSorting: overlapping decals must be in the same sub-mesh or in duplicated decal materials with distinct `Draw Order` (-999…999, higher draws above; SU1 1.3.24.0 fixed an exporter/game Draw Order bug); keep decal geometry ≤1 mm from the surface. `Render On ClearCoat` (3DS Max) / `Render Under Clearcoat` (Blender) are inverted: in Blender checked means *under* the clearcoat (`underClearcoat: true` default).",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "f5abbe84-53d6-58c0-a7b9-39ddfe92f10b",
+              "note": "FakeTerrain accepts decals"
+            },
+            {
+              "entryId": "6f8372a1-2b16-5cdf-a557-efbe5e44c043",
+              "note": "transparent sorting"
+            },
+            {
+              "entryId": "0e2d67b9-e452-5388-bff4-11ae4b7dd4d2",
+              "note": "GeoDecal variants"
+            },
+            {
+              "entryId": "b33c351e-caee-50f9-8741-2c5910f8448c",
+              "note": "dirt via decals"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-materials/index.md (Decal section + base-material caution)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-material-parameters/index.md (Decal Per Component Blend Factors)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/airframe/airframe-details/index.md (normal-only decal trick, <=1 mm)",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_geometry_decal.py",
+            "https://devsupport.flightsimulator.com/t/13898 (2025-04-18/05-19, SSS decal support in SU3; Sail/Hair unsupported)",
+            "https://devsupport.flightsimulator.com/t/12277 (2025-03-04, Draw Order bug fixed SU1 1.3.24.0)"
+          ],
+          "status": "`fact (cited)` + `empirical` — official docs + DevSupport.",
+          "statusValues": [
+            "fact (cited)",
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "decal",
+            "geodecal",
+            "draw order",
+            "clearcoat",
+            "normal only",
+            "blend factors",
+            "channel masks"
+          ],
+          "title": "MSFS 2024 Decal family — five-material base whitelist, channel masks, Draw Order sorting, per-component blend factors, and inverted Render Under Clearcoat checkbox",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "0e2d67b9-e452-5388-bff4-11ae4b7dd4d2",
+          "_notes": null,
+          "added": "2026-12-24",
+          "claim": "`Geo Decal BlendMasked` (`ASOBO_material_geometry_decal.mode = \"blendMasked\"`) extends Decal with `GeometryDecal Blend Mask` and `Blend Sharpness` (low = sharper mask, high = softer blend); vertex alpha 1 shows the base map, 0 shows the blend map. Unlike mode=default, `decalChan0/1/2` are not force-exported.\n`Geo Decal Frosted` (`mode = \"frosted\"`) is the airframe frost/ice geometry-decal shader: it adds `Melt Pattern(R) Roughness(G) Metallic(B)` (B unused) and Blast Sys / Melt Sys blend flags (set to 1 only when the aircraft has pneumatic de-icing boots or chemical de-icing); vertex alpha is painted on duplicate frost meshes (`x0_FROST`…`x5_FROST`), using SharedAssets `Frost_Detail_AORoughMetal.png` + `Frost_Detail_norm.png`, and tested with DevMode Icing + snow preset. Both variants render in the special pass between deferred and transparent, so stacked decals must share a sub-mesh or use distinct Draw Order.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "0737ed8d-cc74-5476-8334-6430df567eb6",
+              "note": "base Decal rules"
+            },
+            {
+              "entryId": "86dc37c8-b3f3-5fe7-8d51-8ae37fc3da48",
+              "note": "weather effects"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-materials/index.md (GeoDecalFrosted, GeoDecal BlendMasked)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-material-parameters/index.md (Blast Sys, Melt Sys, Blend Sharpness)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-material-textures/index.md (Melt Pattern, GeometryDecal Blend Mask)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/airframe/frost-and-ice/index.md",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_geometry_decal.py"
+          ],
+          "status": "`fact (cited)` — official 1.8.3 docs + exporter source.",
+          "statusValues": [
+            "fact (cited)"
+          ],
+          "supersedes": [],
+          "tags": [
+            "geodecal",
+            "frost",
+            "ice",
+            "blend sharpness",
+            "blast sys",
+            "melt sys",
+            "vertex alpha"
+          ],
+          "title": "MSFS 2024 GeoDecal Blended Mask and GeoDecalFrosted — Blend Sharpness, vertex-alpha blend mask, Blast Sys/Melt Sys, and airframe ice workflow",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "104624d9-224d-54ac-8b3c-f375fb4def0e",
+          "_notes": "The 1.8.3 Blender source still contains `## TODO - Add new windshield shader` in `msfs_material_windshield.py:112` (`set_wiper_mask_tex` returns NotImplementedError); debug-only wiper/insects/vertex-colour options are not exported.",
+          "added": "2026-12-24",
+          "claim": "MSFS 2024 `Windshield` (`ASOBO_material_windshield_v3`, forced BLEND, rendered after the transparent pass on the same layer as Glass) is the dedicated aircraft windscreen shader. It combines rain (`Receive Rain`, `Rain Drop Tiling`, `Rain On BackFace`), iridescence (`ASOBO_material_iridescent`: Min/Max Thickness, Brightness, `Iridescent Thickness (R)`), wipers (`Wiper Lines`, Tiling, Strength, `Wiper 1 State` 0→1, `Wiper Mask (RGBA)` = R anim-in / G anim-out / B length / A mask), micro-scratches (`Scratches Normal` aligned along U, Tiling/Strength), icing (`Details 1 (R), Icing Mask (G), Details 2 (B)` with R smudges masked by vertex red, G icing by vertex alpha, B fingerprints by vertex blue), SSR attenuation and soft cubemap reflection masking.\nInsects Albedo (RGBA) and Insects Mask (A) must use UV2 and the SDK SharedAssets `_Helico_Windshield_albd.png` / `_Helico_Windshield_mask.png`; rain needs no special UVs in 2024. Base Color RGB tints the glass and A sets opacity, but the docs recommend using the Base Color factor with alpha ≈ 0.01 rather than a texture; non-zero Metallic/Roughness or a Details1/Icing/Details2 texture can make the windshield render black.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "86dc37c8-b3f3-5fe7-8d51-8ae37fc3da48",
+              "note": "receive rain opt-in"
+            },
+            {
+              "entryId": "d85b1675-c098-544e-a057-434d78f42bcf",
+              "note": "Glass vs Windshield"
+            },
+            {
+              "entryId": "6f8372a1-2b16-5cdf-a557-efbe5e44c043",
+              "note": "layer sorting"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-material-parameters/index.md (Windshield, Iridescent, Wipers, Reflections, Debug, Rain)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-material-textures/index.md (Windshield texture slots)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/airframe/windshield-and-windows/index.md",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_windshield.py",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_rain_options.py",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_iridescent.py",
+            "https://devsupport.flightsimulator.com/t/12296 (2025-01-23, Glass material transparency)"
+          ],
+          "status": "`fact (cited)` + `empirical` — official 1.8.3 docs + exporter source + DevSupport.",
+          "statusValues": [
+            "fact (cited)",
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "windshield",
+            "rain",
+            "icing",
+            "wipers",
+            "iridescence",
+            "insects",
+            "ssr",
+            "glass"
+          ],
+          "title": "MSFS 2024 Windshield shader — v3 extension, rain/icing/wipers/insects/iridescence/SSR controls, UV2 insect textures, and vertex-channel masks",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "d85b1675-c098-544e-a057-434d78f42bcf",
+          "_notes": null,
+          "added": "2026-12-24",
+          "claim": "Official `Glass` (`ASOBO_material_glass_v2`, forced BLEND) setup: Base Color alpha ≈ 0.01, Roughness 0, Metalness 0; use separate objects per transparent part for bounding-box-centre sorting (Draw Order offsets the sort distance). Glass and Windshield share a render layer without masking each other; cubemap is chosen via `cockpit.cfg` `cockpit_type` and the Cockpit Reflection Cubemap Capture Tool, not per material.\nDocumented/labelled parameter: `Glass Width (mm)` → `glassWidth` exported in cm (value/100). Community workaround (DevSupport 18818, Dec 2026): because `Standard` with BLEND still casts opaque sun shadows and `Glass` draws in front of fog, use Standard + Alpha Mode BLEND + `No Cast Shadow` + PBR tint/reflection values, with window frames on a separate opaque material slot; `No Cast Shadow` is reported ineffective when Alpha Mode is OPAQUE (thread 12340). Asobo still recommends the Glass material for windows.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "652aa495-05be-58d6-8492-641d2175c011",
+              "note": "glass flicker / double panes"
+            },
+            {
+              "entryId": "6f8372a1-2b16-5cdf-a557-efbe5e44c043",
+              "note": "BLEND flicker"
+            },
+            {
+              "entryId": "104624d9-224d-54ac-8b3c-f375fb4def0e",
+              "note": "Windshield distinction"
+            },
+            {
+              "entryId": "86dc37c8-b3f3-5fe7-8d51-8ae37fc3da48",
+              "note": "rain opt-in"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/cockpit/textures/translucent-elements/index.md",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-materials/index.md (Glass section + Draw Order)",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_glass.py",
+            "https://devsupport.flightsimulator.com/t/18818 (2026-12-01, Standard BLEND transparency / shadow workaround)",
+            "https://devsupport.flightsimulator.com/t/12296 (2025-01-23)",
+            "https://devsupport.flightsimulator.com/t/12340 (2024-12-21, No Cast Shadow with OPAQUE)"
+          ],
+          "status": "`fact (cited)` + `empirical` — official docs + DevSupport reports.",
+          "statusValues": [
+            "fact (cited)",
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "glass",
+            "blend",
+            "no cast shadow",
+            "transparency",
+            "fog",
+            "workaround",
+            "draw order"
+          ],
+          "title": "MSFS 2024 Glass setup and BLEND-shadow workaround — alpha ≈ 0.01, separate objects/Draw Order, Standard BLEND + No Cast Shadow alternative",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "2818b2f1-754d-5181-aecd-7973cf12d02d",
+          "_notes": null,
+          "added": "2026-12-24",
+          "claim": "Specialized 2024 material types: `Clearcoat` (`ASOBO_material_clear_coat_v2`) layers varnish over paint/decals via Clearcoat Roughness/Normal Factors, Colour/Roughness and Normal Tiling, `Use Uniform Base Roughness` (disables the varnish colour/roughness texture and uses base OMR + `Base Roughness`), `Base Normal Affect Coat`, plus `Receive Rain` on the fuselage. Docs describe the texture as 'Clearcoat Colour (RGB) ClearCoat Roughness (A)' while the 1.8.3 exporter UI labels it 'Clearcoat amount (R), Clearcoat rough (G)'.\n`Sail` (`ASOBO_material_sail`) targets hot-air-balloon envelopes and paraglider wings; enable `Double Sided`; `Light Absorption` 1 = fully opaque, 0 = 50% light transmitted to the back-face.\n`Propeller` (`extras.ASOBO_material_code = \"Propeller\"`, forced OPAQUE) is only for rotating propellers, turbine fans and rotor blades: single node + single Propeller material, centred pivot, present in every LOD, opaque textures with vertex alpha 1.0, dark blade back, `Disable Motion Blur`, and `prop_node.n`/`turbine_node.n` in `engines.cfg` or `rotor_node.n` in `flight_model.cfg`; the sim applies Z-axis rotational blur so animation is ignored.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "86dc37c8-b3f3-5fe7-8d51-8ae37fc3da48",
+              "note": "receive rain"
+            },
+            {
+              "entryId": "0737ed8d-cc74-5476-8334-6430df567eb6",
+              "note": "Render Under Clearcoat"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-material-parameters/index.md (ClearCoat, Sail, Windshield/Clearcoat Rain)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/airframe/clearcoat/index.md",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/airframe/propellers-turbines-and-blades/index.md",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_clear_coat.py",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_sail.py",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_code.py"
+          ],
+          "status": "`fact (cited)` — official 1.8.3 docs + exporter source.",
+          "statusValues": [
+            "fact (cited)"
+          ],
+          "supersedes": [],
+          "tags": [
+            "clearcoat",
+            "sail",
+            "propeller",
+            "rotor",
+            "varnish",
+            "light absorption",
+            "motion blur"
+          ],
+          "title": "MSFS 2024 Clearcoat, Sail and Propeller specialized materials — varnish roughness + rain, Light Absorption + Double Sided, and node-based rotational blur",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "d31a845c-e658-531d-8e75-da3e16ee3b4c",
+          "_notes": null,
+          "added": "2026-12-24",
+          "claim": "`Anisotropic` (`ASOBO_material_anisotropic_v2`, emitted when the direction texture is set) models striped micro-surfaces such as brushed metal and fabrics: ORM's G channel is Roughness X along the tangent-space direction from `Anisotropic Direction (RG), RoughnessY (B)` (RG default 0.5/0.5, B = cross-direction roughness Y).\n`Hair` (`ASOBO_material_SSS` + `ASOBO_material_anisotropic_v2`) simulates character hair using the same SSS Colour parameter plus the anisotropic direction texture; `Sub-surface Scattering` (`ASOBO_material_SSS` only) simulates skin with `SSS Colour` (e.g. slight pink glow after scattering). SSS `Opacity` texture is marked 'Not currently used'.\nSDK 1.8.3 exporter bug: `asobo_material_anisotropic.py:33-38` puts `==` inside `getattr(blender_material, ... == SUBSURFACESCATTERING.value)`, passing a bool as an attribute name and raising TypeError when importing `ASOBO_material_anisotropic_v2`; Hair therefore cannot be reconstructed on import in 1.8.3.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "71e54124-4409-5652-b340-23506b5a1b87",
+              "note": "type catalog"
+            },
+            {
+              "entryId": "0737ed8d-cc74-5476-8334-6430df567eb6",
+              "note": "SSS accepts decals; Hair does not"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-materials/index.md (Anisotropic, Hair, SSS)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-material-parameters/index.md (SSS Colour)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-material-textures/index.md (Anisotropic Direction RG / RoughnessY B, Hair, SSS)",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_anisotropic.py:33-38",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_sss.py"
+          ],
+          "status": "`fact (cited)` — official 1.8.3 docs + exporter source inspection.",
+          "statusValues": [
+            "fact (cited)"
+          ],
+          "supersedes": [],
+          "tags": [
+            "anisotropic",
+            "hair",
+            "sss",
+            "subsurface",
+            "brushed metal",
+            "exporter bug",
+            "sdk 1.8.3"
+          ],
+          "title": "MSFS 2024 Anisotropic, Hair and SSS shaders — dual tangent-space roughness, character hair, skin SSS color, and SDK 1.8.3 Hair import bug",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "102b92e8-9562-561b-ade4-47f25d60786b",
+          "_notes": null,
+          "added": "2026-12-24",
+          "claim": "MSFS 2024 utility materials: `FresnelFade` (`ASOBO_material_fresnel_fade`, forced BLEND) makes an object visible based on camera angle; `Fresnel Factor` (default 1.0, 0.001–100) is the opacity exponent and `Fresnel Opacity Bias` (default 1.0, −1…1) is subtracted to enforce transparency near grazing dot products. `Ghost` (`ASOBO_material_ghost_effect`, forced BLEND, forced `noCastShadow=True`) targets VR UI elements such as hands but can be applied to SimObjects/scenery: `Bias` 0 = 100% transparent / 1 = opaque, `Power` 0–64 increases shallow-angle reflection, `Scale` weights the transparency gradient.\n`EnvironmentOccluder` (`ASOBO_material_environment_occluder`, forced BLEND and `noCastShadow=True`, no textures/parameters) hides environmental meshes that penetrate the assigned mesh. `Invisible` (`ASOBO_material_invisible`, Blender preview forced BLEND, no glTF alpha override) hides geometry while `ASOBO_tags` carries Collision / Road / Ground gameplay flags; preview color is Blender-only ('not used In Game').",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "6f0ba87d-a366-5752-9ee2-8c053dd6eb97",
+              "note": "shadow/alpha caveats"
+            },
+            {
+              "entryId": "9fb0257b-eb74-50ec-a58b-e851e8a1ae02",
+              "note": "EnvironmentOccluder defects"
+            },
+            {
+              "entryId": "870f4be8-569b-5737-9302-df2c78829cae",
+              "note": "alpha settings"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-materials/index.md (FresnelFade, Ghost, EnvironmentOccluder, Invisible)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-material-parameters/index.md (Fresnel, Ghost)",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_fresnel_fade.py",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_ghost_effect.py",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_environment_occluder.py",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_invisible.py"
+          ],
+          "status": "`fact (cited)` — official 1.8.3 docs + exporter source.",
+          "statusValues": [
+            "fact (cited)"
+          ],
+          "supersedes": [],
+          "tags": [
+            "fresnel fade",
+            "ghost",
+            "environment occluder",
+            "invisible",
+            "collision material",
+            "vr ui"
+          ],
+          "title": "MSFS 2024 utility materials — FresnelFade, Ghost, EnvironmentOccluder and Invisible: parameters, forced BLEND/noCastShadow, and collision tagging",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "217ce75e-3780-5626-b8c9-0d839cd8ab0d",
+          "_notes": null,
+          "added": "2026-12-24",
+          "claim": "MSFS 2024 animated materials (`ASOBO_property_animation`) recognise 7 documented parameters: Albedo/Base Colour, Emissive/Emissive Colour, Offset U/V, Tiling U/V, UV Rotation, Roughness Factor and Metallic Factor. The SDK 1.8.3 exporter `CHANNEL_TARGET_PATHS` additionally includes `wiper1State`, `dirtBlendAmount` (`ASOBO_material_dirt`), `tireMudAnimState` and `tireDustAnimState` (`ASOBO_material_tire`).\nAuthoring: in Blender keyframe `material.msfs_*` properties, push the action down to NLA and export with Animation Mode = `NLA Tracks` and `Sample Animations` enabled; in 3DS Max the material must have a unique GUID, be a FlightSim Material assigned to a node, not be inside a multi-material, and be added to an Animation Group with *Keep Static Animation*. Interpolation is always `LINEAR` in-game (sampler interpolation ignored); only U offset was supported until SU2 (both U and V fixed in SU2 flighting, 2025-04-09). Alpha and arbitrary shader uniforms cannot be animated.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "ef24eb5c-39fa-543a-88f6-887ef89cc730",
+              "note": "runtime emissive limitation"
+            },
+            {
+              "entryId": "04e7a29d-7368-505b-8548-e54ca0abb0ff",
+              "note": "Blender msfs_* datablock properties"
+            },
+            {
+              "entryId": "f9098faf-1699-52c0-aa17-1c4a0f967c26",
+              "note": "flipbook workaround"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/animated-materials/index.md",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/asobo_property_animation.py (CHANNEL_TARGET_PATHS)",
+            "https://devsupport.flightsimulator.com/t/18336 (2026-08-15/17, UV offset export requirements, LINEAR-only)",
+            "https://devsupport.flightsimulator.com/t/10771 (2024-12-13 → 2025-04-09, animated materials export / SU2 fix)"
+          ],
+          "status": "`fact (cited)` + `empirical` — official docs + exporter source + DevSupport.",
+          "statusValues": [
+            "fact (cited)",
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "animated materials",
+            "nla tracks",
+            "animation group",
+            "asobo_property_animation",
+            "linear",
+            "uv offset"
+          ],
+          "title": "MSFS 2024 Animated Materials export — 7 documented parameters plus 1.8.3 dirt/wiper/tire channels, LINEAR-only interpolation, NLA Tracks and Animation Groups",
+          "updated": null,
+          "user": null
         }
       ],
       "crossReferences": [
@@ -3301,6 +3896,328 @@
           "title": "No documented add-on API exists for screen-space post-processing or custom full-screen shaders; VFX are world and particle effects, while UI uses gauges, EFB or toolbar panels",
           "updated": null,
           "user": null
+        },
+        {
+          "id": "9fb0257b-eb74-50ec-a58b-e851e8a1ae02",
+          "_notes": null,
+          "added": "2026-12-24",
+          "claim": "Community/DevSupport reports of `EnvironmentOccluder` defects in MSFS 2024: it can cut through fog, remove terrain when the occluder touches the ground, pop at LOD0 in fog, cause flashing aprons, and fail in VR (snow inside cabin). A reported mitigation is to apply EnvironmentOccluder only to LOD0 and switch to LOD1 outside the building; other developers recommend avoiding it (letting precipitation inside or making separate 'no snow' interior objects). Asobo suggested adding an environment occluder to prevent trees appearing through buildings.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "102b92e8-9562-561b-ade4-47f25d60786b",
+              "note": "material definition"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://devsupport.flightsimulator.com/t/10495 (2024-10-26/27, EnvironmentOccluder foggy weather problem)",
+            "https://devsupport.flightsimulator.com/t/17365 (2026-01-31, vegetation through buildings)",
+            "https://devsupport.flightsimulator.com/t/17380 (2026-02-03, EnvironmentOccluder and icing failing in VR)",
+            "https://devsupport.flightsimulator.com/t/4228 (2025-03-24, flashing aprons)"
+          ],
+          "status": "`empirical` — DevSupport reports; no authoritative fix confirmation.",
+          "statusValues": [
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "environment occluder",
+            "fog",
+            "vr",
+            "lod",
+            "workaround",
+            "empirical"
+          ],
+          "title": "MSFS 2024 EnvironmentOccluder empirical defects — fog cutting, terrain removal, flashing aprons, VR failure, and LOD0-only workaround",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "bfa51bad-ba48-5998-a054-a4540607f3d5",
+          "_notes": "The lack of an official 'custom HLSL forbidden' sentence means the hard-no is structural (closed material/extension set), hence `inferred` for custom shader code.",
+          "added": "2026-12-24",
+          "claim": "MSFS 2024 uses a closed set of FlightSim Materials and ASOBO glTF extensions; the docs state custom materials 'may' work but 'there is no guarantee that the engine will be able to display these properly' and recommend using only the listed types. The glTF format page lists unsupported features: primitive.mode other than TRIANGLES, sparse accessors, custom tangents, hierarchical non-uniform scaling, ignored inverse-bind matrices, ignored texture sampler wrapping (CLAMP_TO_EDGE), ignored animation interpolation (LINEAR), and 'No support for the Occlusion Strength parameter' — while the FlightSim Materials page documents Occlusion Strength (0–2) and the exporter emits `ASOBO_occlusion_strength.strength`, so the docs contradict themselves in practice.\nNo SDK API accepts custom HLSL/GLSL source, post-process or screen-space shader injection (inferred from absence in docs + closed extension system); DevMode Channel Display exposes only fixed debug buffers. Third-party ReShade/NVIDIA Freestyle pixel shaders are not exposed in the sim shader list (forum observation).",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "7ac75bf3-25c5-5579-8d65-5308dd17c17e",
+              "note": "no custom post-process shader API"
+            },
+            {
+              "entryId": "71e54124-4409-5652-b340-23506b5a1b87",
+              "note": "closed 22-type catalog"
+            },
+            {
+              "entryId": "3ce0c05a-37a0-5671-9214-035847c885c4",
+              "note": "debug overlays"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-materials/index.md (custom material caveat)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/msfs-2024-gltf-format/index.md (unsupported features + Custom Materials section)",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/plugins/gltf-schemas/index.md (~30 ASOBO extensions)",
+            "https://docs.flightsimulator.com/msfs2024/retail/devmode/menus/options_info/channel-display/index.md",
+            "https://forums.flightsimulator.com/t/561749 (2022-12-02, ReShade/Freestyle custom shaders)",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_occlusion_strength.py"
+          ],
+          "status": "`fact (cited)` + `inferred` — official docs + forum observation.",
+          "statusValues": [
+            "fact (cited)",
+            "inferred"
+          ],
+          "supersedes": [],
+          "tags": [
+            "custom shader",
+            "gltf",
+            "asobo extensions",
+            "hlsl",
+            "glsl",
+            "occlusion strength",
+            "limits"
+          ],
+          "title": "MSFS 2024 custom shader boundary — closed FlightSim Material and ASOBO glTF extension set with no custom HLSL/GLSL API and documented glTF feature holes",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "6f0ba87d-a366-5752-9ee2-8c053dd6eb97",
+          "_notes": null,
+          "added": "2026-12-24",
+          "claim": "Alpha modes are OPAQUE (alpha ignored), MASK (alpha >= Alpha Cutoff opaque, cutoff default 0.5), BLEND (Porter-Duff over) and DITHER (`alphaMode: \"DITHER\"` plus `ASOBO_material_alphamode_dither`, mapped in Blender ≥4.2 to HASHED/DITHERED). The shadow pass evaluates opaque geometry and MASK cutout thresholds only, so BLEND and DITHER cannot produce alpha-dependent shadows.\nA community test (DevSupport 18585, Oct 2026) found none of Invisible, alpha=0 in BLEND/DITHER/MASK, FresnelFade, Ghost or XML visibility cast shadows; no authoritative Asobo confirmation of impossibility was given. ModelBehaviors visibility is Boolean only and animated materials cannot animate alpha, so no continuous runtime opacity binding is documented (DevSupport 9638, 16996).",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "870f4be8-569b-5737-9302-df2c78829cae",
+              "note": "MASK-only cutoff"
+            },
+            {
+              "entryId": "6f8372a1-2b16-5cdf-a557-efbe5e44c043",
+              "note": "BLEND flicker"
+            },
+            {
+              "entryId": "d85b1675-c098-544e-a057-434d78f42bcf",
+              "note": "No Cast Shadow workaround"
+            },
+            {
+              "entryId": "102b92e8-9562-561b-ade4-47f25d60786b",
+              "note": "FresnelFade/Ghost"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-materials/index.md (Alpha Mode)",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_alphamode_dither.py",
+            "https://devsupport.flightsimulator.com/t/18818 (2026-12-01, BLEND shadows)",
+            "https://devsupport.flightsimulator.com/t/18585 (2026-10-06, invisible shadows empirical test)",
+            "https://devsupport.flightsimulator.com/t/9638 (2024-07-17) and /t/16996 (2025-11-12)"
+          ],
+          "status": "`fact (cited)` + `empirical` — docs + DevSupport test; impossibility of workarounds not authoritatively confirmed.",
+          "statusValues": [
+            "fact (cited)",
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "alpha mode",
+            "dither",
+            "blend",
+            "shadows",
+            "invisible",
+            "empirical"
+          ],
+          "title": "MSFS 2024 alpha and shadow limitation — BLEND/DITHER cannot cast alpha-dependent shadows, with Invisible/FresnelFade/Ghost/alpha=0 empirical test results",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "9e9608e5-4f8a-58a4-b020-44eb14c2a89b",
+          "_notes": null,
+          "added": "2026-12-24",
+          "claim": "Official per-LOD aircraft budgets: LOD0 max 1,500,000 triangles, 65 materials, 600 textures, 250,000 vertices (hard limit, scales up if `minSize > 100%`); typical aircraft texture budget 150 MB (small) to 600 MB (large). Quality scaling for Albedo / Others: ultra 1×/1×, high 1×/0.5×, medium 0.5×/0.5×, low 0.5×/0.25×. LOD0 cap includes cockpit, cabin, liveries, dirt, frost and attached content.\nAt build, `*.png → *.ktx2` (plus KTX2P streaming packs) and compiled pixels are modified for game shaders, so output KTX2 values are not directly comparable to source PNG/JPG. `.FLAGS` files support `QUALITYHIGH`, `NOREDUCE`, `PRECOMPUTEDINVAVG`, `ALPHAPRESERVATION`; `QUALITYHIGH` is no longer always default for COMP textures so legacy ports may need it re-added. Compiled glb also uses `MSFT_texture_dds`; community reported DDS source inputs failing to generate required `.json` while PNG worked (DevSupport 6397).",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "dd4a7cc4-5dbe-55e1-a9fa-547afaed1703",
+              "note": "optimization guidelines"
+            },
+            {
+              "entryId": "86a65df2-cac3-5b3c-9b17-77461e23831c",
+              "note": "KTX2/KTX2P compile"
+            },
+            {
+              "entryId": "e028801a-ac5d-5699-888c-ea4b3c58b4dd",
+              "note": "texture contract"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/aircraft-modeling-general-principles/index.md",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/texturing-technical-information/index.md",
+            "https://docs.flightsimulator.com/msfs2024/flighting/introduction/using-the-sdk/ (KTX2 / KTX2P)",
+            "https://docs.flightsimulator.com/msfs2024/retail/content-configuration/textures/texture.json/index.md (.FLAGS)",
+            "https://devsupport.flightsimulator.com/t/6397 (2023-09-18, DDS conversion failure)"
+          ],
+          "status": "`fact (cited)` + `empirical` — official docs + DevSupport.",
+          "statusValues": [
+            "fact (cited)",
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "budget",
+            "lod0",
+            "material count",
+            "texture count",
+            "ktx2",
+            "flags",
+            "dds"
+          ],
+          "title": "MSFS 2024 texture and material budgets — LOD0 caps (1.5M tris, 65 materials, 600 textures, 250k vertices), 150–600 MB aircraft budget, PNG→KTX2/KTX2P and .FLAGS overrides",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "b33c351e-caee-50f9-8741-2c5910f8448c",
+          "_notes": null,
+          "added": "2026-12-24",
+          "claim": "Legacy wear overlay slots on Standard / Clearcoat / Tire are marked 'Not currently used in the simulation': `Wear Overlay UV Scale`, `Wear Blend Sharpness`, `Wear Amount`, `Wear Albedo (RGB) Mask (A)` and `Wear Occlusion(R) Roughness(G) Metallic(B) Intensity(A)` (even though `ASOBO_material_dirt` is exported by the 1.8.3 add-on).\nFunctional dirt/grime in MSFS 2024 uses six separate overlay meshes (Simple Dirt, Insect Splatter, Runway Dirt, Leaks/Stains, Dust, Mud) with `Decal` or `Geo Decal Blended Mask` materials across multiple LODs, driven by `ASOBO_ET_COMMON_Dirt_Multiple_Template` ModelBehaviors components, progressive blend/mask and vertex alpha as primary modifier, in the documented draw order. No dirt is applied to propellers/rotors or wheels; dust meshes are not recommended for airliners due to polycount. Debug via DevMode → Debug → Aircraft → Dirt And Scratches.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "0737ed8d-cc74-5476-8334-6430df567eb6",
+              "note": "Decal overlay mechanics"
+            },
+            {
+              "entryId": "0e2d67b9-e452-5388-bff4-11ae4b7dd4d2",
+              "note": "GeoDecal Blended Mask"
+            },
+            {
+              "entryId": "9580789a-649e-59d7-821c-17423d1dcfe0",
+              "note": "other unused legacy slots"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-materials/index.md (Wear parameters 'not currently used')",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-material-textures/index.md (Wear slots 'not currently used')",
+            "https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/airframe/dirt-and-grime/index.md",
+            "SDK 1.8.3 core (staged): Tools/Blender/addons/io_scene_gltf2_msfs_2024/io/com/extensions/material/asobo_material_dirt.py"
+          ],
+          "status": "`fact (cited)` — official 1.8.3 docs + exporter source.",
+          "statusValues": [
+            "fact (cited)"
+          ],
+          "supersedes": [],
+          "tags": [
+            "dirt",
+            "wear",
+            "grime",
+            "decal",
+            "modelbehaviors",
+            "unused slots",
+            "workaround"
+          ],
+          "title": "MSFS 2024 dirt and wear workaround — legacy wear overlay slots unused in simulation; functional dirt uses separate Decal / GeoDecal Blended Mask meshes",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "f9098faf-1699-52c0-aa17-1c4a0f967c26",
+          "_notes": null,
+          "added": "2026-12-24",
+          "claim": "Viewed through the cache lens: two distinct MSFS 2024 texture/shader workarounds and their measured limits.\nFlipbook/video screens: animating `msfs_uv_offset_u/v` on a sprite-sheet atlas on one quad was reported as the only viable approach. Stacking N depth quads caused a measured 33% FPS drop (120→80) from overdraw; N scale-to-zero objects multiplied draw calls by frame count and produced NaN transform errors. Asobo confirmed in-game interpolation is LINEAR-only and suggested exporting one static-UV-pose animation per frame, but the reporter said a 256-animation approach did not produce a working flipbook; mitigation was a low-frame-count, long-hold animation.\nProjected meshes: stock detail maps are no longer supported for 2024-built projected meshes (bake detail into higher-resolution textures); custom detail maps in projected-mesh glTF materials fail to render; Base Color tint is overridden so vertex colors are required; when material draw order is ignored for layered projected meshes, export each layer as a separate mesh and set distinct `priority` on Projected Mesh objects in Scenery Editor (thread 17688). Blend alpha transparency was fixed in SU1.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "03dad8d5-f8f4-5f23-a258-4515e5400dcb",
+              "note": "projected mesh basics"
+            },
+            {
+              "entryId": "878422dd-5652-5a3f-aa2e-7ba7284de6a7",
+              "note": "vertex color tint"
+            },
+            {
+              "entryId": "ef24eb5c-39fa-543a-88f6-887ef89cc730",
+              "note": "animated UV properties"
+            },
+            {
+              "entryId": "217ce75e-3780-5626-b8c9-0d839cd8ab0d",
+              "note": "export workflow"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://devsupport.flightsimulator.com/t/18336 (2026-08-15 → 2026-08-18, UV offset flipbook benchmarks)",
+            "https://devsupport.flightsimulator.com/t/10325 (2024-11-07, projected mesh detail/normal maps)",
+            "https://devsupport.flightsimulator.com/t/15224 (2025-08-26, vertex color tint)",
+            "https://devsupport.flightsimulator.com/t/13008 (2025-02-08 → 2025-02-12, Blend transparency SU1 fix)",
+            "https://devsupport.flightsimulator.com/t/17688 (2026-03-31, Projected Mesh priority sorting)"
+          ],
+          "status": "`empirical` — DevSupport reports; flipbook has no verified general-purpose solution.",
+          "statusValues": [
+            "empirical"
+          ],
+          "supersedes": [],
+          "tags": [
+            "flipbook",
+            "uv offset",
+            "overdraw",
+            "projected mesh",
+            "vertex color",
+            "priority",
+            "workaround"
+          ],
+          "title": "MSFS 2024 UV-offset flipbook and projected-mesh workarounds — atlas animation overdraw/draw-call limits, vertex-color tint, and Projected Mesh priority sorting",
+          "updated": null,
+          "user": null
+        },
+        {
+          "id": "3ce0c05a-37a0-5671-9214-035847c885c4",
+          "_notes": null,
+          "added": "2026-12-24",
+          "claim": "DevMode → Options → Channel Display debugs PBR material channels; overlays apply only to opaque materials (transparent materials obey the same rules but are not overlaid). Modes: Disabled, Albedo (flashing Red = too dark dielectric, Blue = too bright dielectric, Magenta = too dark metal), Metal, Roughness, Radiance (sRGB with exposure applied, shows emissive), AO (flashing blue = AO zero), Interior Mask (computed from OMR R channel: 1.0 = exterior lights, <0.5 linear ≈ 188/255 sRGB = interior lights), Normals (World), NdotL, Depth, Velocity, TAA Mask, Clearcoat Roughness (only ClearCoat areas; red shows underlying roughness, darker = rougher). The window can be detached as a dockable DevMode window.",
+          "confidence": null,
+          "kind": "entry",
+          "related": [
+            {
+              "entryId": "bfa51bad-ba48-5998-a054-a4540607f3d5",
+              "note": "fixed debug buffers"
+            },
+            {
+              "entryId": "dd4a7cc4-5dbe-55e1-a9fa-547afaed1703",
+              "note": "optimization workflow"
+            }
+          ],
+          "resolved": null,
+          "sources": [
+            "https://docs.flightsimulator.com/msfs2024/retail/devmode/menus/options_info/channel-display/index.md",
+            "https://docs.flightsimulator.com/msfs2024/retail/devmode/menus/options_info/channel-display/"
+          ],
+          "status": "`fact (cited)` — official 1.8.3 docs.",
+          "statusValues": [
+            "fact (cited)"
+          ],
+          "supersedes": [],
+          "tags": [
+            "devmode",
+            "channel display",
+            "pbr",
+            "debug",
+            "interior mask",
+            "clearcoat roughness",
+            "albedo"
+          ],
+          "title": "MSFS 2024 DevMode Channel Display — opaque-only PBR debug overlays including Interior Mask and Clearcoat Roughness",
+          "updated": null,
+          "user": null
         }
       ],
       "crossReferences": []
@@ -3813,6 +4730,10 @@
     "title": "Edition trail",
     "intro": "One row per edition, newest first. Recorded by the **MSFS Cache Updater** agent; rows are never removed. (Section numbers cited in rows before 2026-09-21 refer to the pre-reorg layout.)",
     "rows": [
+      {
+        "date": "2026-12-24",
+        "summary": "Catalog the 22 FlightSim Material types from SDK 1.8.3 (enum, glTF ASOBO discriminators, docs/exporter drift), shared texture/parameter contracts, Decal/GeoDecal/Windshield/Glass/Clearcoat/Sail/Propeller/Anisotropic/Hair/SSS/utility material workflows, animated materials, custom-shader and alpha/budget limits, and community workarounds; deduplicated against 14 existing material entries."
+      },
       {
         "date": "2026-12-23",
         "summary": "Add 12 technical entries plus one open question on MSFS 2024 player control of non-aircraft SimObjects, SimConnect pose control and waypoint limits, camera API and night vision, thermal/updraft access, post-process/VFX limits, avatar restrictions, runtime bone/IK limits, aircraft-vs-animal flight models, and direct Animal possession."
